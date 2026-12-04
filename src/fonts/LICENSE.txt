@@ -1,0 +1,4 @@
+Cormorant Garamond and Inter are licensed under the SIL Open Font License 1.1.
+https://openfontlicense.org
+Cormorant Garamond: https://github.com/CatharsisFonts/Cormorant
+Inter: https://github.com/rsms/inter
