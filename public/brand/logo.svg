@@ -1,0 +1,20 @@
+<!--
+  Saat Gallery — yer tutucu loqo.
+  Öz loqonuzu bu fayl ilə əvəzləyin və .env-də NEXT_PUBLIC_LOGO_URL="/brand/logo.svg" yazın.
+  Fayl əvəzləndikdə header, footer, admin paneli və paylaşım şəkli avtomatik dəyişir.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" width="420" height="100">
+  <g transform="translate(50 50)" stroke="#C6A775" fill="none" stroke-width="1.4">
+    <circle r="30"/>
+    <circle r="25" stroke-width="0.7" opacity="0.5"/>
+    <line x1="0" y1="-22" x2="0" y2="-17" stroke-width="1.6"/>
+    <line x1="22" y1="0" x2="17" y2="0" stroke-width="1.6"/>
+    <line x1="0" y1="22" x2="0" y2="17" stroke-width="1.6"/>
+    <line x1="-22" y1="0" x2="-17" y2="0" stroke-width="1.6"/>
+    <line x1="0" y1="0" x2="0" y2="-15" stroke-width="2" stroke-linecap="round" transform="rotate(-55)"/>
+    <line x1="0" y1="0" x2="0" y2="-11" stroke-width="2" stroke-linecap="round" transform="rotate(55)"/>
+  </g>
+  <circle cx="50" cy="50" r="2" fill="#C6A775"/>
+  <text x="100" y="47" font-family="Georgia, 'Times New Roman', serif" font-size="26" letter-spacing="7" fill="#F7F5F0">SAAT GALLERY</text>
+  <text x="102" y="68" font-family="Helvetica, Arial, sans-serif" font-size="10" letter-spacing="6" fill="#C6A775">LUXURY WATCH</text>
+</svg>

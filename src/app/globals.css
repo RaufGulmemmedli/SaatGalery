@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+/* ===========================================================================
+   Saat Gallery — dizayn sistemi (AÇIQ / fil sümüyü tema)
+   Fon: isti fil sümüyü. Mətn: tünd kömür. Qızıl YALNIZ aksent:
+   nazik xətt, kiçik etiket, ikon. Qızıl fon/kölgə/qradient yoxdur.
+   =========================================================================== */
+
+@theme {
+  /* mətn */
+  --color-ink: #14130f;
+  --color-charcoal: #3a3733;
+  --color-muted: #6e6960;
+
+  /* səthlər */
+  --color-ivory: #f7f5f0;
+  --color-cream: #ffffff;
+  --color-sand: #efeae1;
+  --color-stone: #e5dfd4;
+
+  /* aksent */
+  --color-gold: #b08d57;
+  --color-gold-deep: #8a6b3c;
+  --color-gold-soft: #e3d5bd;
+
+  /* xətlər */
+  --color-line: rgba(20, 19, 15, 0.12);
+  --color-line-strong: rgba(20, 19, 15, 0.24);
+
+  --font-display: var(--font-cormorant), "Times New Roman", serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --breakpoint-3xl: 112rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 300;
+    letter-spacing: -0.012em;
+    line-height: 1.08;
+    color: var(--color-ink);
+  }
+
+  ::selection {
+    background: var(--color-gold-soft);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-deep);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-ivory);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d6cfc2;
+    border: 3px solid var(--color-ivory);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-gold);
+  }
+}
+
+@layer components {
+  /* Nazik qızıl aksent xətti */
+  .rule-gold {
+    @apply inline-block h-px w-10 bg-gold align-middle;
+  }
+
+  /* Kiçik, aralıqlı, böyük hərfli etiket */
+  .eyebrow {
+    @apply font-sans text-[11px] font-medium uppercase tracking-[0.28em] text-gold-deep;
+  }
+
+  .label-muted {
+    @apply font-sans text-[11px] uppercase tracking-[0.2em] text-muted;
+  }
+
+  /* Alt xətti animasiya ilə açılan link */
+  .link-underline {
+    @apply relative inline-block;
+  }
+  .link-underline::after {
+    content: "";
+    @apply absolute bottom-[-2px] left-0 h-px w-0 bg-current transition-[width] duration-500;
+    transition-timing-function: var(--ease-lux);
+  }
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after {
+    @apply w-full;
+  }
+
+  /* Məhsul şəkli üçün 4:5 editorial çərçivə */
+  .frame-product {
+    @apply relative block overflow-hidden bg-sand;
+    aspect-ratio: 4 / 5;
+  }
+
+  /* Açıq fonda incə kart */
+  .card-lux {
+    @apply border border-line bg-cream;
+  }
+}
+
+@layer utilities {
+  .container-lux {
+    @apply mx-auto w-full max-w-[1480px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .container-narrow {
+    @apply mx-auto w-full max-w-[860px] px-5 sm:px-8;
+  }
+
+  .text-balance-lux {
+    text-wrap: balance;
+  }
+
+  /* Çox incə kağız dənəsi — açıq fonda demək olar görünməz */
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.022;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .reveal-mask {
+    overflow: hidden;
+    display: block;
+  }
+
+  /* Şəkil üzərində mətn üçün yumşaq qaralma */
+  .scrim-bottom::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(20, 19, 15, 0.62) 0%,
+      rgba(20, 19, 15, 0.18) 38%,
+      rgba(20, 19, 15, 0) 68%
+    );
+  }
+}
+
+/* ===========================================================================
+   Hərəkət azaldılması — istifadəçi seçimi hər şeydən üstündür
+   =========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Yüklənmə skeletonu */
+@keyframes sg-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-sand);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: sg-shimmer 1.8s infinite;
+}
