@@ -1,17 +1,142 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Award, Instagram, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  PhoneCall,
+  Search,
+  Send,
+  ShoppingBag,
+} from "lucide-react";
 import type { ProductCard as ProductCardData } from "@/lib/queries";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Section, SectionHeader, Container } from "@/components/ui/Section";
-import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
-import { DemoBadge, EmptyState, Stars } from "@/components/ui/Primitives";
-import { NewsletterForm } from "./NewsletterForm";
+import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
+import { ButtonLink } from "@/components/ui/Button";
 import { WatchIllustration } from "@/components/watch/WatchIllustration";
 import { siteConfig } from "@/lib/config";
+import { CREDIT_TERMS } from "@/lib/credit";
 import { t } from "@/lib/i18n";
 
 const DIALS = ["qara", "mavi", "yaşıl", "şampan", "bordo", "ağ"] as const;
+
+/* ------------------------------------------------------------ necə işləyir */
+
+const STEPS = [
+  {
+    icon: Search,
+    title: "Saatı seçin",
+    text: "Kataloqda nağd və kredit qiymətinə, aylıq ödənişə baxıb bəyəndiyiniz modeli tapın.",
+  },
+  {
+    icon: ShoppingBag,
+    title: "Səbətə əlavə edin",
+    text: "Bunun üçün qeydiyyat lazım deyil. Daxil olduqdan sonra da səbətiniz qalır.",
+  },
+  {
+    icon: Send,
+    title: "Sorğu göndərin",
+    text: "Telefon nömrənizlə daxil olun, məlumatlarınızı yazın və vəsiqənizin hər iki üzünün şəklini əlavə edin.",
+  },
+  {
+    icon: PhoneCall,
+    title: "Zəng edirik",
+    text: "Əməkdaşımız göstərdiyiniz nömrəyə zəng edir. Sorğunun statusunu hesabınızdan izləyin.",
+  },
+];
+
+export function HowItWorks() {
+  return (
+    <Section tone="cream" id="nece-isleyir">
+      <Container>
+        <SectionHeader eyebrow="4 sadə addım" title="Necə işləyir?" />
+
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+          {STEPS.map(({ icon: Icon, title, text }, i) => (
+            <li key={title} className="flex gap-4 border border-line bg-ivory p-5 lg:flex-col lg:p-7">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-gold/40 text-gold-deep">
+                <Icon size={19} strokeWidth={1.4} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">
+                  Addım {i + 1}
+                </p>
+                <h3 className="mt-1 text-2xl">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Container>
+    </Section>
+  );
+}
+
+/* ----------------------------------------------- kredit şərtləri və lazım olanlar */
+
+const NEEDED = [
+  "Adınız və soyadınız",
+  "Zəng ediləcək telefon nömrəniz",
+  "Ünvanınız",
+  "Şəxsiyyət vəsiqənizin ön və arxa üzünün şəkli",
+  "İki əlavə əlaqə nömrəsi (məsələn, qohum və ya dost)",
+  "Aktiv gecikməniz olub-olmaması barədə cavab",
+];
+
+export function CreditInfo() {
+  return (
+    <Section tone="sand" id="kredit">
+      <Container>
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-20">
+          <div>
+            <p className="eyebrow mb-4">Kredit</p>
+            <h2 className="text-balance-lux text-[clamp(1.9rem,4.2vw,3rem)]">
+              Müddəti özünüz seçin
+            </h2>
+            <ul className="mt-7 grid grid-cols-4 gap-2">
+              {CREDIT_TERMS.map((term) => (
+                <li key={term} className="border border-line bg-cream py-4 text-center">
+                  <span className="block font-display text-3xl font-light tabular-nums">{term}</span>
+                  <span className="label-muted">ay</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 max-w-lg text-sm leading-relaxed text-muted">
+              Kredit qiyməti seçdiyiniz ayların sayına bərabər bölünür. Müddət dəyişəndə ümumi
+              kredit qiyməti dəyişmir — yalnız aylıq məbləğ dəyişir. Saytda heç bir ödəniş
+              alınmır; sorğu göndərmək kreditin təsdiqləndiyi demək deyil.
+            </p>
+          </div>
+
+          <div className="border border-line bg-cream p-6 sm:p-8">
+            <h3 className="text-2xl">Sorğu üçün nə lazımdır?</h3>
+            <ul className="mt-5 flex flex-col gap-3">
+              {NEEDED.map((item) => (
+                <li key={item} className="flex gap-3 text-sm leading-relaxed text-charcoal">
+                  <Check
+                    size={17}
+                    strokeWidth={1.6}
+                    className="mt-0.5 shrink-0 text-gold-deep"
+                    aria-hidden="true"
+                  />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 border-t border-line pt-4 text-xs leading-relaxed text-muted">
+              Məlumatlarınızın necə qorunduğu barədə{" "}
+              <Link href="/privacy" className="text-gold-deep underline underline-offset-2">
+                Məxfilik siyasəti
+              </Link>
+              nə baxın.
+            </p>
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
 
 /* ------------------------------------------------- seçilmiş kolleksiyalar */
 
@@ -21,12 +146,12 @@ type CollectionItem = {
   name: string;
   tagline: string | null;
   imageUrl: string | null;
-  isDemo: boolean;
   _count: { products: number };
 };
 
 export function FeaturedCollections({ collections }: { collections: CollectionItem[] }) {
-  if (!collections.length) return null;
+  const visible = collections.filter((c) => c._count.products > 0);
+  if (!visible.length) return null;
 
   return (
     <Section tone="ivory">
@@ -38,46 +163,46 @@ export function FeaturedCollections({ collections }: { collections: CollectionIt
           href="/collections"
         />
 
-        <RevealGroup className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {collections.map((c, i) => (
+        <RevealGroup className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+          {visible.map((c, i) => (
             <RevealItem key={c.id}>
-              <Link href={`/collections/${c.slug}`} className="group block rounded border border-line/80 bg-cream p-3.5 transition-all duration-500 hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-[0_16px_36px_rgba(20,19,15,0.06)]">
-                <div className="relative aspect-[3/4] overflow-hidden rounded bg-sand">
+              <Link
+                href={`/collections/${c.slug}`}
+                className="group block h-full border border-line bg-cream p-2.5 transition-colors duration-500 hover:border-gold/40 sm:p-3.5"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden bg-sand">
                   {c.imageUrl ? (
                     <Image
                       src={c.imageUrl}
                       alt={c.name}
                       fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className="object-cover transition-transform duration-[1400ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-[1.06]"
+                      sizes="(max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition-transform duration-[1400ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-[1.05]"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center p-9 transition-transform duration-[1400ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-105">
+                    <div className="flex h-full w-full items-center justify-center p-5 sm:p-9">
                       <WatchIllustration
                         seed={40 + i * 13}
                         uid={`col-${c.slug}`}
                         dialColor={DIALS[i % DIALS.length]}
                         showStrap={false}
-                        className="drop-shadow-[0_16px_28px_rgba(20,19,15,0.16)]"
                       />
                     </div>
                   )}
 
-                  {c.isDemo && <DemoBadge className="absolute left-3 top-3" />}
-
-                  <span className="absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full border border-line-strong bg-cream/90 text-ink opacity-0 shadow-sm transition-all duration-500 group-hover:opacity-100 group-hover:scale-105">
+                  <span className="absolute bottom-3 right-3 hidden size-9 items-center justify-center rounded-full border border-line-strong bg-cream/90 text-ink opacity-0 transition-opacity duration-500 group-hover:opacity-100 sm:flex">
                     <ArrowUpRight size={15} strokeWidth={1.3} />
                   </span>
                 </div>
 
-                <div className="mt-4 px-1">
-                  <h3 className="font-display text-xl font-light text-ink transition-colors group-hover:text-gold-deep">
+                <div className="mt-3 px-1">
+                  <h3 className="break-words text-lg transition-colors group-hover:text-gold-deep sm:text-xl">
                     {c.name}
                   </h3>
                   {c.tagline && (
-                    <p className="mt-1 text-sm leading-relaxed text-muted line-clamp-2">{c.tagline}</p>
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{c.tagline}</p>
                   )}
-                  <p className="mt-2.5 font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
+                  <p className="mt-2 font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
                     {t.collections.productsIn(c._count.products)}
                   </p>
                 </div>
@@ -116,13 +241,30 @@ export function ProductRail({
       <Container>
         <SectionHeader eyebrow={eyebrow} title={title} sub={sub} href={href} />
 
-        <RevealGroup className="grid grid-cols-2 gap-x-5 gap-y-12 sm:gap-x-8 lg:grid-cols-4">
+        <RevealGroup className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:grid-cols-4">
           {products.map((p) => (
-            <RevealItem key={p.id}>
+            <RevealItem key={p.id} className="min-w-0">
               <ProductCard product={p} />
             </RevealItem>
           ))}
         </RevealGroup>
+      </Container>
+    </Section>
+  );
+}
+
+/** Kataloq boşdursa ana səhifədə göstərilir */
+export function EmptyCatalog() {
+  return (
+    <Section tone="ivory">
+      <Container narrow className="text-center">
+        <h2 className="text-[clamp(1.7rem,4vw,2.6rem)]">Kataloq hazırlanır</h2>
+        <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">
+          Hazırda saytda saat yoxdur. Tezliklə əlavə olunacaq — sualınız varsa bizə yazın.
+        </p>
+        <ButtonLink href="/contact" variant="outline" className="mt-7">
+          Bizimlə əlaqə
+        </ButtonLink>
       </Container>
     </Section>
   );
@@ -134,31 +276,29 @@ type BrandItem = {
   id: string;
   slug: string;
   name: string;
-  country: string | null;
   logoUrl: string | null;
-  isDemo: boolean;
   _count: { products: number };
 };
 
 export function ShopByBrand({ brands }: { brands: BrandItem[] }) {
-  if (!brands.length) return null;
+  const visible = brands.filter((b) => b._count.products > 0).slice(0, 12);
+  if (!visible.length) return null;
 
   return (
     <Section tone="cream">
       <Container>
         <SectionHeader
           eyebrow={t.sections.brandsEyebrow}
-          title={t.sections.brandsTitle}
-          sub={t.sections.brandsSub}
+          title="Brend üzrə seçim"
           href="/brands"
         />
 
         <RevealGroup className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {brands.slice(0, 12).map((b) => (
-            <RevealItem key={b.id}>
+          {visible.map((b) => (
+            <RevealItem key={b.id} className="min-w-0">
               <Link
                 href={`/brands/${b.slug}`}
-                className="group flex h-32 flex-col items-center justify-center gap-2 rounded border border-line bg-cream px-4 text-center transition-all duration-500 hover:-translate-y-1 hover:border-gold/40 hover:bg-sand/40 hover:shadow-md sm:h-36"
+                className="group flex h-28 flex-col items-center justify-center gap-2 border border-line bg-cream px-3 text-center transition-colors duration-500 hover:border-gold/40 sm:h-36"
               >
                 {b.logoUrl ? (
                   <Image
@@ -166,17 +306,16 @@ export function ShopByBrand({ brands }: { brands: BrandItem[] }) {
                     alt={b.name}
                     width={120}
                     height={40}
-                    className="h-8 w-auto object-contain opacity-80 transition-opacity duration-500 group-hover:opacity-100"
+                    className="h-8 w-auto max-w-full object-contain"
                   />
                 ) : (
-                  <span className="font-display text-lg font-light tracking-wide text-ink transition-colors duration-500 group-hover:text-gold-deep">
+                  <span className="max-w-full break-words font-display text-lg font-light tracking-wide text-ink transition-colors group-hover:text-gold-deep">
                     {b.name}
                   </span>
                 )}
                 <span className="font-sans text-[10px] uppercase tracking-[0.18em] text-muted">
                   {t.brands.products(b._count.products)}
                 </span>
-                {b.isDemo && <DemoBadge />}
               </Link>
             </RevealItem>
           ))}
@@ -186,192 +325,68 @@ export function ShopByBrand({ brands }: { brands: BrandItem[] }) {
   );
 }
 
-/* ------------------------------------------------------------- niyə biz */
+/* --------------------------------------------------------- tez-tez soruşulan */
 
-const WHY = [
-  { icon: ShieldCheck, title: t.why.item1Title, text: t.why.item1Text },
-  { icon: Award, title: t.why.item2Title, text: t.why.item2Text },
-  { icon: Sparkles, title: t.why.item3Title, text: t.why.item3Text },
-  { icon: Truck, title: t.why.item4Title, text: t.why.item4Text },
+const FAQ = [
+  {
+    q: "Saat seçmək üçün qeydiyyat lazımdır?",
+    a: "Xeyr. Saatlara baxmaq və səbətə əlavə etmək üçün daxil olmaq lazım deyil. Giriş yalnız sorğunu tamamlayanda tələb olunur — telefon nömrəsi və şifrə ilə.",
+  },
+  {
+    q: "Aktiv gecikməm varsa sorğu göndərə bilərəm?",
+    a: "Bəli, sorğu qəbul edilir. Formada bu barədə düzgün cavab verin — yekun qərar yoxlanışdan sonra bildirilir.",
+  },
+  {
+    q: "Vəsiqəmin şəklini kim görür?",
+    a: "Şəkillər açıq ünvanda saxlanılmır. Onları yalnız səlahiyyətli əməkdaşlar və sorğunuza baxan satıcı görə bilər, hər baxış qeydə alınır.",
+  },
+  {
+    q: "Sorğumun vəziyyətini haradan bilim?",
+    a: "“Hesabım” bölməsinə daxil olun — hər sorğunun cari statusu orada göstərilir.",
+  },
 ];
 
-export function WhyUs() {
-  return (
-    <Section tone="ivory">
-      <Container>
-        <SectionHeader eyebrow={t.sections.whyEyebrow} title={t.sections.whyTitle} align="center" />
+export function Faq() {
+  const whatsapp = siteConfig.contact.whatsapp.replace(/\D/g, "");
 
-        <RevealGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {WHY.map(({ icon: Icon, title, text }) => (
-            <RevealItem key={title}>
-              <div className="group flex h-full flex-col items-center gap-5 rounded border border-line bg-cream px-6 py-12 text-center transition-all duration-500 hover:-translate-y-1 hover:border-gold/40 hover:shadow-[0_16px_36px_rgba(20,19,15,0.06)]">
-                <div className="flex size-14 items-center justify-center rounded-full border border-gold/30 bg-gold/5 text-gold-deep transition-all duration-500 group-hover:scale-110 group-hover:bg-gold/10">
-                  <Icon size={24} strokeWidth={1.2} />
-                </div>
-                <h3 className="font-display text-xl font-light text-ink transition-colors group-hover:text-gold-deep">{title}</h3>
-                <p className="max-w-[24ch] text-sm leading-relaxed text-muted">{text}</p>
-              </div>
-            </RevealItem>
+  return (
+    <Section tone="sand" id="suallar">
+      <Container narrow>
+        <SectionHeader title="Tez-tez verilən suallar" align="center" />
+
+        <div className="border-t border-line">
+          {FAQ.map((item) => (
+            <details key={item.q} className="group border-b border-line">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-sans text-[15px] text-ink [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <ChevronDown
+                  size={18}
+                  strokeWidth={1.4}
+                  className="shrink-0 text-gold-deep transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <p className="pb-5 text-sm leading-relaxed text-muted">{item.a}</p>
+            </details>
           ))}
-        </RevealGroup>
-      </Container>
-    </Section>
-  );
-}
+        </div>
 
-/* --------------------------------------------------------------- rəylər */
-
-type ReviewItem = {
-  id: string;
-  authorName: string;
-  city: string | null;
-  rating: number;
-  body: string;
-  product: { model: string; slug: string; brand: { name: string } } | null;
-};
-
-export function ReviewsSection({ reviews }: { reviews: ReviewItem[] }) {
-  return (
-    <Section tone="sand">
-      <Container>
-        <SectionHeader
-          eyebrow={t.sections.reviewsEyebrow}
-          title={t.sections.reviewsTitle}
-          align="center"
-        />
-
-        {reviews.length === 0 ? (
-          <Reveal>
-            <EmptyState title={t.sections.reviewsEmpty} className="mx-auto max-w-2xl" />
-          </Reveal>
-        ) : (
-          <RevealGroup className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {reviews.map((r) => (
-              <RevealItem key={r.id}>
-                <figure className="group flex h-full flex-col gap-6 rounded border border-line bg-cream p-8 transition-all duration-500 hover:-translate-y-1 hover:border-gold/30 hover:shadow-[0_16px_36px_rgba(20,19,15,0.06)]">
-                  <div className="flex items-center justify-between">
-                    <Stars rating={r.rating} />
-                    <span className="font-sans text-[9px] uppercase tracking-[0.2em] text-gold-deep border border-gold/30 rounded-full px-2.5 py-0.5 bg-gold/5">
-                      Təsdiqlənmiş Müştəri
-                    </span>
-                  </div>
-                  <blockquote className="flex-1 font-display text-lg font-light leading-relaxed text-ink">
-                    “{r.body}”
-                  </blockquote>
-                  <figcaption className="flex flex-col gap-1 border-t border-line/60 pt-4">
-                    <span className="font-sans text-sm font-medium text-ink">{r.authorName}</span>
-                    {r.city && <span className="label-muted">{r.city}</span>}
-                    {r.product && (
-                      <Link
-                        href={`/product/${r.product.slug}`}
-                        className="link-underline mt-1 w-fit font-sans text-[11px] text-gold-deep"
-                      >
-                        {r.product.brand.name} {r.product.model}
-                      </Link>
-                    )}
-                  </figcaption>
-                </figure>
-              </RevealItem>
-            ))}
-          </RevealGroup>
-        )}
-      </Container>
-    </Section>
-  );
-}
-
-/* ------------------------------------------------------- lifestyle qalereya */
-
-export function LifestyleGallery({ products }: { products: ProductCardData[] }) {
-  const tiles = products.slice(0, 6);
-
-  return (
-    <Section tone="ivory">
-      <Container>
-        <SectionHeader
-          eyebrow={t.sections.galleryEyebrow}
-          title={t.sections.galleryTitle}
-          sub={t.sections.gallerySub}
-          href={siteConfig.contact.instagram || undefined}
-          hrefLabel={siteConfig.contact.instagram ? "Instagram" : undefined}
-        />
-
-        {tiles.length === 0 ? (
-          <EmptyState title={t.sections.galleryEmpty} />
-        ) : (
-          <RevealGroup className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {tiles.map((p, i) => (
-              <RevealItem key={p.id}>
-                <Link
-                  href={`/product/${p.slug}`}
-                  className="group relative block aspect-square overflow-hidden bg-sand"
-                >
-                  <div className="absolute inset-0 flex items-center justify-center p-4 transition-transform duration-[1200ms] [transition-timing-function:var(--ease-lux)] group-hover:scale-110">
-                    <WatchIllustration
-                      seed={70 + i * 9}
-                      uid={`gal-${p.slug}`}
-                      dialColor={p.dialColor ?? DIALS[i % DIALS.length]}
-                      caseMaterial={p.caseMaterial}
-                      showStrap={false}
-                    />
-                  </div>
-                  <div className="absolute inset-0 flex items-end bg-ink/0 p-3 opacity-0 transition-all duration-500 group-hover:bg-ink/45 group-hover:opacity-100">
-                    <span className="font-sans text-[10px] uppercase tracking-[0.18em] text-ivory">
-                      {p.brandName}
-                    </span>
-                  </div>
-                </Link>
-              </RevealItem>
-            ))}
-          </RevealGroup>
-        )}
-
-        {siteConfig.contact.instagram && (
-          <div className="mt-10 flex justify-center">
+        <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <ButtonLink href="/shop">Saatlara bax</ButtonLink>
+          <ButtonLink href="/contact" variant="outline">
+            Sual verin
+          </ButtonLink>
+          {whatsapp && (
             <a
-              href={siteConfig.contact.instagram}
+              href={`https://wa.me/${whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep transition-opacity hover:opacity-70"
+              className="font-sans text-sm text-gold-deep underline underline-offset-4"
             >
-              <Instagram size={15} strokeWidth={1.4} />
-              {t.footer.followUs}
+              WhatsApp ilə yazın
             </a>
-          </div>
-        )}
-      </Container>
-    </Section>
-  );
-}
-
-/* ------------------------------------------------------------- bülleten */
-
-export function NewsletterSection() {
-  return (
-    <Section tone="cream">
-      <Container narrow className="text-center">
-        <Reveal>
-          <div className="relative overflow-hidden rounded-2xl border border-line bg-ivory/60 p-8 shadow-[0_16px_40px_rgba(20,19,15,0.04)] sm:p-14">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-0 h-44 w-96 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
-            />
-            <p className="eyebrow mb-5 inline-flex items-center gap-3">
-              <span className="rule-gold" />
-              {t.sections.newsletterEyebrow}
-              <span className="rule-gold" />
-            </p>
-            <h2 className="text-balance-lux text-[clamp(1.8rem,4vw,3rem)] font-light">
-              {t.sections.newsletterTitle}
-            </h2>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">
-              {t.sections.newsletterSub}
-            </p>
-            <div className="mx-auto mt-8 max-w-md">
-              <NewsletterForm />
-            </div>
-          </div>
-        </Reveal>
+          )}
+        </div>
       </Container>
     </Section>
   );

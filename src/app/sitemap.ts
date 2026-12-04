@@ -6,7 +6,6 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url.replace(/\/$/, "");
-  const now = new Date();
 
   const staticRoutes = [
     "",
@@ -15,13 +14,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/brands",
     "/about",
     "/contact",
-    "/shipping",
-    "/returns",
     "/privacy",
     "/terms",
   ].map((path) => ({
     url: `${base}${path}`,
-    lastModified: now,
     changeFrequency: (path === "" || path === "/shop" ? "daily" : "monthly") as
       | "daily"
       | "monthly",
@@ -30,25 +26,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const { products, collections, brands } = await getAllPublicSlugs();
 
+  const dynamicRoutes = (prefix: string, rows: { slug: string; updatedAt: Date }[], priority: number) =>
+    rows.map((row) => ({
+      url: `${base}/${prefix}/${row.slug}`,
+      lastModified: row.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority,
+    }));
+
   return [
     ...staticRoutes,
-    ...products.map((p) => ({
-      url: `${base}/product/${p.slug}`,
-      lastModified: p.updatedAt,
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    })),
-    ...collections.map((c) => ({
-      url: `${base}/collections/${c.slug}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
-    ...brands.map((b) => ({
-      url: `${base}/brands/${b.slug}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
+    ...dynamicRoutes("product", products, 0.8),
+    ...dynamicRoutes("collections", collections, 0.7),
+    ...dynamicRoutes("brands", brands, 0.7),
   ];
 }

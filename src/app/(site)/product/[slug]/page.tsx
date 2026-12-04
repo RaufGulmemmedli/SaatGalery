@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, ShieldCheck, Truck } from "lucide-react";
+import { after } from "next/server";
+import { ChevronRight } from "lucide-react";
 import {
   getProductBySlug,
   getRelatedProducts,
@@ -11,13 +12,16 @@ import {
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductCard } from "@/components/product/ProductCard";
 import { AddToCart } from "@/components/product/AddToCart";
+import { CreditPlan } from "@/components/product/CreditPlan";
 import { WishlistButton } from "@/components/product/WishlistButton";
 import { StickyAddToCart } from "@/components/product/StickyAddToCart";
 import { RecentlyViewed, TrackRecentlyViewed } from "@/components/product/RecentlyViewed";
 import { seedFromSlug } from "@/components/product/ProductImage";
-import { DemoBadge, Badge, Price, DiscountBadge } from "@/components/ui/Primitives";
+import { toCartItem } from "@/components/product/cartItem";
+import { Badge, DiscountBadge, MonthlyFrom, Price } from "@/components/ui/Primitives";
 import { SectionHeader } from "@/components/ui/Section";
-import { qepikToSchemaPrice } from "@/lib/money";
+import { formatAzn, qepikToSchemaPrice } from "@/lib/money";
+import { monthlyFromQepik } from "@/lib/catalog/pricing";
 import { siteConfig } from "@/lib/config";
 import { t } from "@/lib/i18n";
 
@@ -32,7 +36,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const title = p.metaTitle || `${p.brandName} ${p.model}`;
   const description =
-    p.metaDescription || p.shortDesc || `${p.brandName} ${p.model} — ${siteConfig.name}`;
+    p.metaDescription ||
+    p.shortDesc ||
+    `${p.brandName} ${p.model} — nağd ${formatAzn(p.priceQepik)}, kreditlə ayda ${formatAzn(
+      monthlyFromQepik(p.creditPriceQepik),
+    )}-dan.`;
 
   return {
     title,
@@ -47,37 +55,35 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+const STEPS = [
+  "Saatı səbətə əlavə edin — bunun üçün qeydiyyat lazım deyil.",
+  "Telefon nömrəniz və şifrə ilə daxil olub kredit sorğusunu doldurun. Şəxsiyyət vəsiqənizin hər iki üzünün şəkli və iki əlavə əlaqə nömrəsi lazım olacaq.",
+  "Satıcı sizə zəng edib şərtləri dəqiqləşdirəcək. Sorğunun statusunu “Hesabım” bölməsindən izləyə bilərsiniz.",
+];
+
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  void incrementProductView(slug);
+  after(() => incrementProductView(slug));
 
   const related = await getRelatedProducts(product, 4);
   const stocked = isInStock(product);
   const seed = seedFromSlug(product.slug);
-
-  const cartItem = {
-    slug: product.slug,
-    model: product.model,
-    brandName: product.brandName,
-    priceQepik: product.priceQepik,
-    image: product.image,
-    dialColor: product.dialColor,
-    caseMaterial: product.caseMaterial,
-    stock: product.stock,
-    trackStock: product.trackStock,
-    isDemo: product.isDemo,
-  };
+  const title = `${product.brandName} ${product.model}`;
+  const cartItem = toCartItem(product);
+  const cashSaving = product.oldPriceQepik ? product.oldPriceQepik - product.priceQepik : 0;
+  const creditSaving = product.creditOldPriceQepik
+    ? product.creditOldPriceQepik - product.creditPriceQepik
+    : 0;
 
   const specs: { label: string; value: string }[] = [];
   const s = t.product.specs;
   specs.push({ label: s.brand, value: product.brandName });
   if (product.categoryName) specs.push({ label: s.category, value: product.categoryName });
   specs.push({ label: s.gender, value: t.gender[product.gender] });
-  if (product.movement)
-    specs.push({ label: s.movement, value: t.movement[product.movement as keyof typeof t.movement] });
+  if (product.movement) specs.push({ label: s.movement, value: t.movement[product.movement] });
   if (product.caseDiameterMm)
     specs.push({ label: s.caseDiameter, value: `${product.caseDiameterMm} mm` });
   if (product.caseMaterial) specs.push({ label: s.caseMaterial, value: product.caseMaterial });
@@ -93,19 +99,17 @@ export default async function ProductPage({ params }: Props) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: `${product.brandName} ${product.model}`,
+    name: title,
     brand: { "@type": "Brand", name: product.brandName },
     ...(product.reference ? { mpn: product.reference } : {}),
     ...(product.description ? { description: product.description } : {}),
     ...(product.image ? { image: [new URL(product.image, siteConfig.url).toString()] } : {}),
     offers: {
       "@type": "Offer",
-      url: `${siteConfig.url}/product/${product.slug}`,
+      url: new URL(`/product/${product.slug}`, siteConfig.url).toString(),
       priceCurrency: "AZN",
       price: qepikToSchemaPrice(product.priceQepik),
-      availability: stocked
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
+      availability: stocked ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     },
   };
 
@@ -113,27 +117,28 @@ export default async function ProductPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // "<" qaçırılır: təsvirdəki "</script>" səhifəni poza bilməsin.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <TrackRecentlyViewed slug={product.slug} />
 
-      <div className="container-lux pt-28 sm:pt-36">
+      <div className="container-lux pb-16 pt-28 sm:pt-36">
         {/* breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-8">
+        <nav aria-label="Naviqasiya yolu" className="mb-6 sm:mb-8">
           <ol className="flex flex-wrap items-center gap-1.5 font-sans text-[11px] uppercase tracking-[0.14em] text-muted">
             <li>
               <Link href="/" className="transition-colors hover:text-gold-deep">
                 {t.nav.home}
               </Link>
             </li>
-            <ChevronRight size={11} strokeWidth={1.4} aria-hidden="true" />
-            <li>
+            <li className="flex items-center gap-1.5">
+              <ChevronRight size={11} strokeWidth={1.4} aria-hidden="true" />
               <Link href="/shop" className="transition-colors hover:text-gold-deep">
                 {t.nav.shop}
               </Link>
             </li>
-            <ChevronRight size={11} strokeWidth={1.4} aria-hidden="true" />
-            <li>
+            <li className="flex items-center gap-1.5">
+              <ChevronRight size={11} strokeWidth={1.4} aria-hidden="true" />
               <Link
                 href={`/brands/${product.brandSlug}`}
                 className="transition-colors hover:text-gold-deep"
@@ -141,25 +146,24 @@ export default async function ProductPage({ params }: Props) {
                 {product.brandName}
               </Link>
             </li>
-            <ChevronRight size={11} strokeWidth={1.4} aria-hidden="true" />
-            <li aria-current="page" className="text-ink">
+            <li aria-current="page" className="flex items-center gap-1.5 text-ink">
+              <ChevronRight size={11} strokeWidth={1.4} aria-hidden="true" />
               {product.model}
             </li>
           </ol>
         </nav>
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
           <ProductGallery
-            images={product.images.length ? product.images : [{ url: null, alt: null }]}
-            title={`${product.brandName} ${product.model}`}
+            images={product.images}
+            title={title}
             dialColor={product.dialColor}
             caseMaterial={product.caseMaterial}
             seed={seed}
           />
 
-          <div className="flex flex-col">
-            <div className="mb-4 flex flex-wrap items-center gap-1.5">
-              {product.isDemo && <DemoBadge />}
+          <div className="flex min-w-0 flex-col">
+            <div className="mb-3 flex flex-wrap items-center gap-1.5 empty:hidden">
               {product.isNew && <Badge tone="gold">{t.product.badgeNew}</Badge>}
               {product.isBestseller && <Badge tone="ink">{t.product.badgeBestseller}</Badge>}
               <DiscountBadge
@@ -175,7 +179,7 @@ export default async function ProductPage({ params }: Props) {
               {product.brandName}
             </Link>
 
-            <h1 className="mt-3 text-[clamp(1.8rem,3.6vw,2.8rem)]">{product.model}</h1>
+            <h1 className="mt-2 break-words text-[clamp(1.8rem,3.6vw,2.8rem)]">{product.model}</h1>
 
             {product.reference && (
               <p className="mt-2 font-sans text-xs text-muted">
@@ -183,15 +187,42 @@ export default async function ProductPage({ params }: Props) {
               </p>
             )}
 
-            <div className="mt-6">
-              <Price
-                priceQepik={product.priceQepik}
-                oldPriceQepik={product.oldPriceQepik}
-                size="lg"
-              />
+            {/* qiymətlər */}
+            <div className="mt-5 grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
+              <div className="bg-cream p-4">
+                <p className="label-muted mb-1.5">Nağd qiymət</p>
+                <Price
+                  priceQepik={product.priceQepik}
+                  oldPriceQepik={product.oldPriceQepik}
+                  size="lg"
+                />
+                {cashSaving > 0 && (
+                  <p className="mt-1 font-sans text-xs text-emerald-700">
+                    Endirim: {formatAzn(cashSaving)}
+                  </p>
+                )}
+              </div>
+              <div className="bg-cream p-4">
+                <p className="label-muted mb-1.5">Kredit qiyməti</p>
+                <Price
+                  priceQepik={product.creditPriceQepik}
+                  oldPriceQepik={product.creditOldPriceQepik}
+                  size="lg"
+                />
+                {creditSaving > 0 && (
+                  <p className="mt-1 font-sans text-xs text-emerald-700">
+                    Endirim: {formatAzn(creditSaving)}
+                  </p>
+                )}
+                <MonthlyFrom creditPriceQepik={product.creditPriceQepik} className="mt-1" />
+              </div>
             </div>
 
-            <p className="mt-4 flex items-center gap-2 font-sans text-xs uppercase tracking-[0.16em]">
+            <div className="mt-6">
+              <CreditPlan creditPriceQepik={product.creditPriceQepik} />
+            </div>
+
+            <p className="mt-6 flex flex-wrap items-center gap-2 font-sans text-xs uppercase tracking-[0.16em]">
               <span
                 className={`inline-block size-1.5 rounded-full ${stocked ? "bg-emerald-600" : "bg-red-600"}`}
                 aria-hidden="true"
@@ -208,45 +239,58 @@ export default async function ProductPage({ params }: Props) {
               )}
             </p>
 
+            <div className="mt-4 flex flex-col gap-4">
+              <AddToCart item={cartItem} inStock={stocked} withQuantity full size="lg" />
+              <WishlistButton slug={product.slug} withLabel className="w-fit py-1" />
+            </div>
+
             {product.shortDesc && (
               <p className="mt-6 max-w-prose text-sm leading-relaxed text-muted">
                 {product.shortDesc}
               </p>
             )}
 
-            {product.isDemo && (
-              <p className="mt-6 border-l-2 border-amber-400/50 pl-4 font-sans text-xs leading-relaxed text-amber-800">
-                {t.common.demoNotice}
+            {/* kreditlə alış addımları */}
+            <section className="mt-8 border border-line bg-sand/60 p-5">
+              <h2 className="font-sans text-sm font-medium text-ink">Kreditlə necə alınır?</h2>
+              <ol className="mt-3 flex flex-col gap-3">
+                {STEPS.map((step, i) => (
+                  <li key={step} className="flex gap-3 text-sm leading-relaxed text-charcoal">
+                    <span
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full border border-gold font-sans text-xs text-gold-deep"
+                      aria-hidden="true"
+                    >
+                      {i + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-3 font-sans text-xs leading-relaxed text-muted">
+                Saytda heç bir ödəniş alınmır. Sorğu göndərmək kreditin təsdiqi demək deyil.
               </p>
-            )}
-
-            <div className="mt-8 flex flex-col gap-4">
-              <AddToCart item={cartItem} inStock={stocked} withQuantity full />
-              <WishlistButton slug={product.slug} withLabel className="w-fit" />
-            </div>
+            </section>
 
             {/* xüsusiyyətlər */}
-            <div className="mt-12 border-t border-line pt-8">
+            <div className="mt-10 border-t border-line pt-8">
               <h2 className="mb-5 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">
                 {t.product.specifications}
               </h2>
-              {specs.length === 0 ? (
-                <p className="text-sm text-muted">{t.product.noSpecs}</p>
-              ) : (
-                <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
-                  {specs.map((spec) => (
-                    <div
-                      key={spec.label}
-                      className="flex items-baseline justify-between gap-4 border-b border-line py-3"
-                    >
-                      <dt className="font-sans text-xs uppercase tracking-[0.12em] text-muted">
-                        {spec.label}
-                      </dt>
-                      <dd className="text-right font-sans text-sm text-ink">{spec.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+              <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+                {specs.map((spec) => (
+                  <div
+                    key={spec.label}
+                    className="flex items-baseline justify-between gap-4 border-b border-line py-3"
+                  >
+                    <dt className="font-sans text-xs uppercase tracking-[0.12em] text-muted">
+                      {spec.label}
+                    </dt>
+                    <dd className="min-w-0 break-words text-right font-sans text-sm text-ink">
+                      {spec.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
             {product.description && (
@@ -254,35 +298,17 @@ export default async function ProductPage({ params }: Props) {
                 <h2 className="mb-4 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">
                   {t.product.description}
                 </h2>
-                <div className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-muted">
+                <div className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-muted">
                   {product.description}
                 </div>
               </div>
             )}
-
-            {/* zəmanət & çatdırılma */}
-            <div className="mt-10 flex flex-col gap-px border border-line bg-line">
-              <InfoRow
-                icon={<ShieldCheck size={16} strokeWidth={1.3} />}
-                title={t.product.warranty}
-                body={
-                  product.warrantyMonths
-                    ? `${product.warrantyMonths} ay. ${t.product.warrantyBody}`
-                    : t.product.warrantyBody
-                }
-              />
-              <InfoRow
-                icon={<Truck size={16} strokeWidth={1.3} />}
-                title={t.product.delivery}
-                body={t.product.deliveryBody}
-              />
-            </div>
           </div>
         </div>
       </div>
 
       {related.length > 0 && (
-        <section className="mt-20 border-t border-line py-16 sm:py-20">
+        <section className="border-t border-line py-16 sm:py-20">
           <div className="container-lux">
             <SectionHeader title={t.product.related} />
             <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
@@ -298,28 +324,5 @@ export default async function ProductPage({ params }: Props) {
 
       <StickyAddToCart item={cartItem} inStock={stocked} />
     </>
-  );
-}
-
-function InfoRow({
-  icon,
-  title,
-  body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <details className="group bg-ivory">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 font-sans text-sm text-ink transition-colors hover:text-gold-deep">
-        <span className="text-gold-deep">{icon}</span>
-        {title}
-        <span className="ml-auto text-muted transition-transform duration-300 group-open:rotate-45">
-          +
-        </span>
-      </summary>
-      <p className="px-5 pb-5 text-sm leading-relaxed text-muted">{body}</p>
-    </details>
   );
 }

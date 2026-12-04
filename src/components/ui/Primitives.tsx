@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { formatAzn, discountPercent } from "@/lib/money";
-import { t } from "@/lib/i18n";
+import { formatAzn } from "@/lib/money";
+import { monthlyFromQepik } from "@/lib/catalog/pricing";
 
 /* ------------------------------------------------------------------ Badge */
 
-type BadgeTone = "gold" | "ink" | "muted" | "danger" | "success" | "demo";
+type BadgeTone = "gold" | "ink" | "muted" | "danger" | "success";
 
 const badgeTones: Record<BadgeTone, string> = {
   gold: "border-gold/70 bg-cream/80 text-gold-deep",
@@ -13,7 +13,6 @@ const badgeTones: Record<BadgeTone, string> = {
   muted: "border-line-strong bg-cream/80 text-muted",
   danger: "border-red-600/40 bg-red-50 text-red-700",
   success: "border-emerald-600/35 bg-emerald-50 text-emerald-800",
-  demo: "border-amber-600/35 bg-amber-50 text-amber-800",
 };
 
 export function Badge({
@@ -41,15 +40,6 @@ export function Badge({
   );
 }
 
-/** Demo məlumat nişanı — real inventardan fərqlənsin deyə */
-export function DemoBadge({ className }: { className?: string }) {
-  return (
-    <Badge tone="demo" className={className} title={t.common.demoNotice}>
-      {t.common.demo}
-    </Badge>
-  );
-}
-
 /* ------------------------------------------------------------------ Price */
 
 export function Price({
@@ -70,17 +60,25 @@ export function Price({
   } as const;
 
   return (
-    <span className={cn("inline-flex items-baseline gap-2.5 font-sans", sizes[size], className)}>
+    <span
+      className={cn(
+        "inline-flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-sans",
+        sizes[size],
+        className,
+      )}
+    >
       <span className="tabular-nums tracking-wide text-ink">{formatAzn(priceQepik)}</span>
-      {oldPriceQepik && oldPriceQepik > priceQepik && (
-        <span className="tabular-nums text-[0.8em] text-muted line-through">
+      {!!oldPriceQepik && oldPriceQepik > priceQepik && (
+        <s className="text-[0.8em] tabular-nums text-muted">
+          <span className="sr-only">Əvvəlki qiymət: </span>
           {formatAzn(oldPriceQepik)}
-        </span>
+        </s>
       )}
     </span>
   );
 }
 
+/** Endirim faizlə deyil, AZN məbləği ilə göstərilir */
 export function DiscountBadge({
   priceQepik,
   oldPriceQepik,
@@ -88,9 +86,31 @@ export function DiscountBadge({
   priceQepik: number;
   oldPriceQepik?: number | null;
 }) {
-  const pct = discountPercent(priceQepik, oldPriceQepik);
-  if (pct === null) return null;
-  return <Badge tone="ink">{t.product.badgeDiscount(pct)}</Badge>;
+  if (!oldPriceQepik || oldPriceQepik <= priceQepik) return null;
+  return (
+    <Badge tone="ink" className="tabular-nums">
+      −{formatAzn(oldPriceQepik - priceQepik)}
+    </Badge>
+  );
+}
+
+/** "ayda X ₼-dan" — ən uzun kredit müddəti üzrə */
+export function MonthlyFrom({
+  creditPriceQepik,
+  className,
+}: {
+  creditPriceQepik: number;
+  className?: string;
+}) {
+  return (
+    <p className={cn("font-sans text-[13px] leading-snug text-gold-deep", className)}>
+      ayda{" "}
+      <strong className="font-medium tabular-nums">
+        {formatAzn(monthlyFromQepik(creditPriceQepik))}
+      </strong>
+      -dan
+    </p>
+  );
 }
 
 /* --------------------------------------------------------------- Skeleton */
@@ -150,31 +170,6 @@ export function EmptyState({
   );
 }
 
-/* ------------------------------------------------------------------ Stars */
-
-export function Stars({ rating, className }: { rating: number; className?: string }) {
-  const full = Math.round(Math.min(5, Math.max(0, rating)));
-  return (
-    <span
-      className={cn("inline-flex gap-0.5 text-gold-deep", className)}
-      aria-label={`${full} / 5`}
-      role="img"
-    >
-      {Array.from({ length: 5 }, (_, i) => (
-        <svg key={i} width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9L12 2.6z"
-            fill={i < full ? "currentColor" : "none"}
-            stroke="currentColor"
-            strokeWidth="1"
-            opacity={i < full ? 1 : 0.35}
-          />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
 /* --------------------------------------------------------------- Divider */
 
 export function GoldRule({ className }: { className?: string }) {
@@ -198,7 +193,7 @@ export function PageHeader({
     <header className="border-b border-line bg-sand pb-12 pt-32 sm:pt-40">
       <div className="container-lux">
         {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
-        <h1 className="text-[clamp(2.1rem,5vw,3.8rem)]">{title}</h1>
+        <h1 className="break-words text-[clamp(2.1rem,5vw,3.8rem)]">{title}</h1>
         {sub && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">{sub}</p>}
         {children}
       </div>

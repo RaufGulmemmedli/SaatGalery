@@ -13,7 +13,7 @@ export default function CartPage() {
   return (
     <>
       <PageHeader title={t.cart.title} />
-      <Container className="py-12 sm:py-16">
+      <Container className="py-8 sm:py-16">
         <CartView />
       </Container>
     </>

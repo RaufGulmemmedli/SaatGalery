@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { CatalogView } from "@/components/shop/CatalogView";
 import { PageHeader } from "@/components/ui/Primitives";
 import { getCollectionBySlug, getFilterOptions, getProducts } from "@/lib/queries";
-import { shopParamsSchema } from "@/lib/validators";
-import { flattenSearchParams, type RawSearchParams } from "@/lib/searchParams";
+import { parseShopParams, type RawSearchParams } from "@/lib/searchParams";
 import { t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: collection.name,
     description: collection.tagline ?? collection.description ?? t.collections.subtitle,
+    alternates: { canonical: `/collections/${slug}` },
   };
 }
 
@@ -31,11 +31,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const collection = await getCollectionBySlug(slug);
   if (!collection) notFound();
 
-  const parsed = shopParamsSchema.safeParse(flattenSearchParams(raw));
-  const shopParams = parsed.success ? parsed.data : {};
-
   const [result, options] = await Promise.all([
-    getProducts(shopParams, { collectionSlug: slug }),
+    getProducts(parseShopParams(raw), { collectionSlug: slug }),
     getFilterOptions(),
   ]);
 
@@ -51,6 +48,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         options={options}
         pathname={`/collections/${slug}`}
         searchParams={raw}
+        emptyTitle="Bu kolleksiyada hələ saat yoxdur"
+        emptyBody="Digər modellərə mağazada baxa bilərsiniz."
+        emptyAction={{ href: "/shop", label: "Bütün saatlar" }}
       />
     </>
   );

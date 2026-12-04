@@ -16,16 +16,17 @@ export function qepikToAzn(qepik: number): number {
 /**
  * 1250000 -> "12 500 ₼"
  * 1250050 -> "12 500,50 ₼"
+ *
+ * Intl istifadə olunmur: Node və brauzer az-AZ-ni fərqli formatlaya bilir
+ * (hydration xətası yaranır).
  */
 export function formatAzn(qepik: number | null | undefined): string {
   if (qepik === null || qepik === undefined) return "—";
-  const azn = qepikToAzn(qepik);
-  const hasFraction = qepik % QEPIK_IN_AZN !== 0;
-  const formatted = new Intl.NumberFormat("az-AZ", {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(azn);
-  return `${formatted} ₼`;
+  const abs = Math.abs(Math.round(qepik));
+  const whole = String(Math.floor(abs / QEPIK_IN_AZN)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  const rest = abs % QEPIK_IN_AZN;
+  const fraction = rest ? "," + String(rest).padStart(2, "0") : "";
+  return `${qepik < 0 ? "-" : ""}${whole}${fraction} ₼`;
 }
 
 /** Strukturlaşdırılmış data (schema.org) üçün "12500.00" */
@@ -43,13 +44,4 @@ export function parseAznInput(input: string): number | null {
   const n = Number(cleaned);
   if (!Number.isFinite(n) || n < 0) return null;
   return aznToQepik(n);
-}
-
-/** Endirim faizi: 0..100 arası tam ədəd, yoxdursa null */
-export function discountPercent(
-  priceQepik: number,
-  oldPriceQepik: number | null | undefined,
-): number | null {
-  if (!oldPriceQepik || oldPriceQepik <= priceQepik) return null;
-  return Math.round(((oldPriceQepik - priceQepik) / oldPriceQepik) * 100);
 }

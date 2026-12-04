@@ -20,16 +20,16 @@ export function AdminCard({
   className?: string;
 }) {
   return (
-    <section className={cn("border border-line bg-cream", className)}>
+    <section className={cn("min-w-0 border border-line bg-cream", className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
           {title && (
             <h2 className="font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
           )}
           {action}
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -56,7 +56,7 @@ export function AdminTable({
   }
 
   return (
-    <div className="-mx-5 overflow-x-auto px-5">
+    <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
       <table className="w-full min-w-[640px] border-collapse">
         <thead>
           <tr className="border-b border-line">
@@ -109,20 +109,22 @@ export function Tr({ children, className }: { children: ReactNode; className?: s
 
 /* ------------------------------------------------------------------ status */
 
+/** Kredit sorğusu statusları */
 const STATUS_TONE: Record<string, string> = {
-  PENDING: "border-amber-600/35 bg-amber-50 text-amber-800",
-  CONFIRMED: "border-sky-600/35 bg-sky-50 text-sky-800",
-  PROCESSING: "border-indigo-600/35 bg-indigo-50 text-indigo-800",
-  SHIPPED: "border-violet-600/35 bg-violet-50 text-violet-800",
-  DELIVERED: "border-emerald-600/35 bg-emerald-50 text-emerald-800",
-  CANCELLED: "border-red-600/35 bg-red-50 text-red-700",
+  NEW: "border-amber-600/35 bg-amber-50 text-amber-800",
+  CONTACTED: "border-sky-600/35 bg-sky-50 text-sky-800",
+  REVIEWING: "border-indigo-600/35 bg-indigo-50 text-indigo-800",
+  APPROVED: "border-violet-600/35 bg-violet-50 text-violet-800",
+  COMPLETED: "border-emerald-600/35 bg-emerald-50 text-emerald-800",
+  REJECTED: "border-red-600/35 bg-red-50 text-red-700",
+  CANCELLED: "border-line-strong bg-sand text-muted",
 };
 
 export function StatusPill({ status, label }: { status: string; label: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center border px-2.5 py-1 font-sans text-[9px] uppercase tracking-[0.14em]",
+        "inline-flex items-center whitespace-nowrap border px-2.5 py-1 font-sans text-[9px] uppercase tracking-[0.14em]",
         STATUS_TONE[status] ?? "border-line-strong text-muted",
       )}
     >
@@ -212,8 +214,8 @@ export function StatTile({
   hint?: string;
 }) {
   return (
-    <div className="border border-line bg-cream p-5">
-      <p className="label-muted">{label}</p>
+    <div className="h-full min-w-0 border border-line bg-cream p-4 sm:p-5">
+      <p className="label-muted break-words">{label}</p>
       <p className="mt-2 font-display text-3xl font-light tabular-nums text-ink">{value}</p>
       {hint && <p className="mt-1 font-sans text-[10px] text-muted">{hint}</p>}
     </div>

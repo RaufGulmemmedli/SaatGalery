@@ -1,14 +1,14 @@
 // Saat Gallery — Prisma schema
 // Pul vahidi: butun qiymetler QEPIK (Int) kimi saxlanilir. 1 AZN = 100 qepik.
-// Float/Decimal serializasiya problemleri olmasin deye bu yanasma secilib.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------------------------------------------------------------- enums
@@ -28,28 +28,6 @@ enum Movement {
   SMART
 }
 
-enum OrderStatus {
-  PENDING
-  CONFIRMED
-  PROCESSING
-  SHIPPED
-  DELIVERED
-  CANCELLED
-}
-
-enum PaymentMethod {
-  CASH_ON_DELIVERY
-  BANK_TRANSFER
-  CARD_ONLINE
-}
-
-enum PaymentStatus {
-  UNPAID
-  AWAITING_PROVIDER
-  PAID
-  REFUNDED
-}
-
 enum AdminRole {
   SUPERADMIN
   ADMIN
@@ -57,15 +35,53 @@ enum AdminRole {
   VIEWER
 }
 
-enum DiscountType {
-  PERCENT
-  FIXED
-}
-
 enum BannerSlot {
   HERO
   HOME_MID
   SHOP_TOP
+}
+
+enum CreditRequestStatus {
+  NEW
+  CONTACTED
+  REVIEWING
+  APPROVED
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum ContactRelation {
+  FATHER
+  MOTHER
+  BROTHER
+  SISTER
+  SPOUSE
+  CHILD
+  MATERNAL_UNCLE
+  PATERNAL_UNCLE
+  MATERNAL_AUNT
+  PATERNAL_AUNT
+  RELATIVE
+  FRIEND
+  COLLEAGUE
+  NEIGHBOR
+  OTHER
+}
+
+enum ActorKind {
+  CUSTOMER
+  SELLER
+  ADMIN
+  SYSTEM
+}
+
+enum RequestEventType {
+  CREATED
+  STATUS
+  NOTE
+  ASSIGNED
+  DOCUMENT_VIEW
 }
 
 // ---------------------------------------------------------------- katalog
@@ -79,7 +95,6 @@ model Brand {
   description String?
   sortOrder   Int       @default(0)
   isActive    Boolean   @default(true)
-  isDemo      Boolean   @default(false)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
@@ -96,7 +111,6 @@ model Category {
   imageUrl    String?
   sortOrder   Int       @default(0)
   isActive    Boolean   @default(true)
-  isDemo      Boolean   @default(false)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   products    Product[]
@@ -104,7 +118,7 @@ model Category {
   @@index([isActive, sortOrder])
 }
 
-/// Redaksiya kolleksiyalari (Heritage, Diver, Gold Edition ...)
+/// Redaksiya kolleksiyalari
 model Collection {
   id          String              @id @default(cuid())
   slug        String              @unique
@@ -115,7 +129,6 @@ model Collection {
   sortOrder   Int                 @default(0)
   isFeatured  Boolean             @default(false)
   isActive    Boolean             @default(true)
-  isDemo      Boolean             @default(false)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
   products    ProductCollection[]
@@ -146,8 +159,15 @@ model Product {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id])
 
-  priceQepik    Int
-  oldPriceQepik Int?
+  /// Nagd qiymet (endirimsiz)
+  priceQepik          Int
+  /// Nagd qiymetden cixilan mebleg (faiz yox)
+  cashDiscountQepik   Int @default(0)
+  /// priceQepik - cashDiscountQepik (siralama ve filtr ucun)
+  finalPriceQepik     Int
+  /// Kredit qiymeti (endirimsiz)
+  creditPriceQepik    Int
+  creditDiscountQepik Int @default(0)
 
   stock      Int     @default(0)
   trackStock Boolean @default(true)
@@ -166,7 +186,6 @@ model Product {
   isNew        Boolean @default(false)
   isBestseller Boolean @default(false)
   isActive     Boolean @default(true)
-  isDemo       Boolean @default(false)
 
   viewCount  Int @default(0)
   salesCount Int @default(0)
@@ -177,15 +196,14 @@ model Product {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  images      ProductImage[]
-  collections ProductCollection[]
-  orderItems  OrderItem[]
-  reviews     Review[]
+  images       ProductImage[]
+  collections  ProductCollection[]
+  requestItems CreditRequestItem[]
 
   @@index([isActive, createdAt])
   @@index([brandId])
   @@index([categoryId])
-  @@index([priceQepik])
+  @@index([finalPriceQepik])
   @@index([isBestseller])
 }
 
@@ -200,88 +218,152 @@ model ProductImage {
   @@index([productId, sortOrder])
 }
 
-// ---------------------------------------------------------------- musteri & sifaris
+// ---------------------------------------------------------------- satici & musteri
 
-model Customer {
-  id        String   @id @default(cuid())
-  fullName  String
-  phone     String   @unique
-  email     String?
-  city      String?
-  address   String?
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  orders    Order[]
+model Seller {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  fullName     String
+  phone        String?
+  /// Saticinin sexsi linki: /s/{code}
+  code         String    @unique
+  passwordHash String
+  isActive     Boolean   @default(true)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  @@index([email])
+  customers Customer[]
+  requests  CreditRequest[]
+  visits    SellerVisit[]
 }
 
-model Order {
-  id      String @id @default(cuid())
-  orderNo String @unique
+/// Satici linkinin gunluk acilis sayi
+model SellerVisit {
+  sellerId String
+  day      DateTime @db.Date
+  count    Int      @default(0)
+  seller   Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
 
-  customerId String?
-  customer   Customer? @relation(fields: [customerId], references: [id])
+  @@id([sellerId, day])
+}
 
-  fullName String
-  phone    String
-  email    String?
-  city     String
-  address  String
-  notes    String?
+model Customer {
+  id           String    @id @default(cuid())
+  /// +994XXXXXXXXX
+  phone        String    @unique
+  fullName     String
+  passwordHash String
+  /// Musterinin sonuncu daxil oldugu satici linki
+  sellerId     String?
+  seller       Seller?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  /// Admin musterini kocurende: bundan evvelki link kliki nezere alinmir
+  sellerMovedAt DateTime?
+  isActive     Boolean   @default(true)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  status        OrderStatus   @default(PENDING)
-  paymentMethod PaymentMethod @default(CASH_ON_DELIVERY)
-  paymentStatus PaymentStatus @default(UNPAID)
+  requests CreditRequest[]
 
-  subtotalQepik    Int
-  discountQepik    Int @default(0)
-  deliveryFeeQepik Int @default(0)
-  totalQepik       Int
+  @@index([sellerId])
+}
 
-  discountCode String?
+// ---------------------------------------------------------------- kredit sorgulari
 
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  items     OrderItem[]
+model CreditRequest {
+  id        String @id @default(cuid())
+  requestNo String @unique
 
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  sellerId   String?
+  seller     Seller?  @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+
+  status CreditRequestStatus @default(NEW)
+
+  firstName String
+  lastName  String
+  /// Zeng edilecek nomre
+  phone     String
+  address   String
+
+  /// Gizli yaddasdaki fayl yolu (publik URL deyil)
+  idFrontPath String
+  idBackPath  String
+
+  hasActiveDelay Boolean
+  consentAt      DateTime
+
+  termMonths       Int
+  cashTotalQepik   Int
+  creditTotalQepik Int
+  monthlyQepik     Int
+
+  closeReason String?
+  nextCallAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items    CreditRequestItem[]
+  contacts CreditContact[]
+  events   CreditRequestEvent[]
+
+  @@index([sellerId, status, createdAt])
   @@index([status, createdAt])
+  @@index([customerId])
   @@index([phone])
 }
 
-model OrderItem {
-  id      String @id @default(cuid())
-  orderId String
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
+/// Sorgu anindaki qiymet saxlanilir (endirim cixilmis)
+model CreditRequestItem {
+  id        String        @id @default(cuid())
+  requestId String
+  request   CreditRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   productId String?
-  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  product   Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
 
-  brandName  String
-  modelName  String
-  slug       String
-  imageUrl   String?
-  priceQepik Int
-  quantity   Int
-  lineQepik  Int
+  brandName        String
+  modelName        String
+  slug             String
+  imageUrl         String?
+  cashPriceQepik   Int
+  creditPriceQepik Int
+  quantity         Int
 
-  @@index([orderId])
+  @@index([requestId])
 }
 
-model Discount {
-  id          String       @id @default(cuid())
-  code        String       @unique
-  type        DiscountType @default(PERCENT)
-  value       Int
-  minSubtotal Int          @default(0)
-  maxUses     Int?
-  usedCount   Int          @default(0)
-  startsAt    DateTime?
-  endsAt      DateTime?
-  isActive    Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+model CreditContact {
+  id        String          @id @default(cuid())
+  requestId String
+  request   CreditRequest   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String
+  relation  ContactRelation
+  sortOrder Int             @default(0)
+
+  @@index([requestId])
+}
+
+model CreditRequestEvent {
+  id        String               @id @default(cuid())
+  requestId String
+  request   CreditRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  type      RequestEventType
+  status    CreditRequestStatus?
+  note      String?
+  actorKind ActorKind
+  actorId   String?
+  actorName String
+  createdAt DateTime             @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 // ---------------------------------------------------------------- mezmun
@@ -302,28 +384,6 @@ model Banner {
   @@index([slot, isActive, sortOrder])
 }
 
-/// Reyler yalniz admin terefinden tesdiqlendikden sonra gosterilir.
-/// Seed hec bir rey yaratmir — uydurma rey yoxdur.
-model Review {
-  id         String   @id @default(cuid())
-  productId  String?
-  product    Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
-  authorName String
-  city       String?
-  rating     Int
-  body       String
-  isApproved Boolean  @default(false)
-  createdAt  DateTime @default(now())
-
-  @@index([isApproved, createdAt])
-}
-
-model NewsletterSubscriber {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  createdAt DateTime @default(now())
-}
-
 model ContactMessage {
   id        String   @id @default(cuid())
   fullName  String
@@ -335,7 +395,7 @@ model ContactMessage {
   createdAt DateTime @default(now())
 }
 
-/// Redakte olunan huquqi/biznes metnleri (placeholder kimi baslayir)
+/// Redakte olunan huquqi/biznes metnleri
 model SitePage {
   id        String   @id @default(cuid())
   slug      String   @unique
@@ -354,6 +414,8 @@ model AdminUser {
   passwordHash String
   role         AdminRole @default(VIEWER)
   isActive     Boolean   @default(true)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

@@ -15,7 +15,7 @@ export default function NotFound() {
       <div className="mt-10 flex flex-wrap justify-center gap-4">
         <ButtonLink href="/">{t.errors.notFoundCta}</ButtonLink>
         <ButtonLink href="/shop" variant="outline">
-          {t.nav.shop}
+          Saatlara bax
         </ButtonLink>
       </div>
     </Container>

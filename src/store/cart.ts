@@ -3,47 +3,59 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { shopConfig } from "@/lib/config";
+import { DEFAULT_TERM, type CreditTerm } from "@/lib/credit";
 
 /**
- * Qonaq səbəti — localStorage-də saxlanılır.
- * DİQQƏT: buradakı qiymət yalnız göstərmək üçündür.
- * Yekun qiymət və ehtiyat HƏMİŞƏ serverdə (createOrder action) yenidən yoxlanılır.
+ * Səbət — localStorage-də saxlanılır, ona görə giriş/qeydiyyatdan sonra da qalır.
+ * Buradakı qiymətlər yalnız göstərmək üçündür; sorğu göndəriləndə server
+ * qiyməti və ehtiyatı bazadan yenidən oxuyur.
  */
 
 export type CartLine = {
   slug: string;
   model: string;
   brandName: string;
+  /** Endirim çıxılmış nağd qiymət */
   priceQepik: number;
+  /** Endirim çıxılmış kredit qiyməti */
+  creditPriceQepik: number;
   image: string | null;
   dialColor: string | null;
   caseMaterial: string | null;
   quantity: number;
-  /** Son məlum ehtiyat — serverdə yenidən yoxlanılır */
   stock: number;
   trackStock: boolean;
-  isDemo: boolean;
 };
 
 export type CartItemInput = Omit<CartLine, "quantity">;
 
+export type FreshCartLine = Pick<
+  CartLine,
+  "slug" | "priceQepik" | "creditPriceQepik" | "stock" | "trackStock"
+>;
+
 type CartState = {
   lines: CartLine[];
+  termMonths: CreditTerm;
   isOpen: boolean;
   lastAddedSlug: string | null;
 
   open: () => void;
   close: () => void;
   toggle: () => void;
+  setTerm: (term: CreditTerm) => void;
 
   add: (item: CartItemInput, quantity?: number) => void;
   remove: (slug: string) => void;
   setQuantity: (slug: string, quantity: number) => void;
   clear: () => void;
-  /** Serverdən gələn təzə qiymət/ehtiyatla səbəti uyğunlaşdırır */
-  reconcile: (
-    fresh: { slug: string; priceQepik: number; stock: number; trackStock: boolean }[],
-  ) => { priceChanged: boolean; stockAdjusted: boolean; removed: boolean };
+  /** Göndərilən sorğudakı sayları çıxır — bu vaxt başqa vərəqdə əlavə olunanlar qalır */
+  removeSubmitted: (sent: Pick<CartLine, "slug" | "quantity">[]) => void;
+  reconcile: (fresh: FreshCartLine[]) => {
+    priceChanged: boolean;
+    stockAdjusted: boolean;
+    removed: boolean;
+  };
 };
 
 function maxFor(line: Pick<CartLine, "stock" | "trackStock">): number {
@@ -51,16 +63,20 @@ function maxFor(line: Pick<CartLine, "stock" | "trackStock">): number {
   return Math.max(0, Math.min(line.stock, shopConfig.maxQuantityPerLine));
 }
 
+const STORAGE_KEY = "sg-cart-v2";
+
 export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
       lines: [],
+      termMonths: DEFAULT_TERM,
       isOpen: false,
       lastAddedSlug: null,
 
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
       toggle: () => set((s) => ({ isOpen: !s.isOpen })),
+      setTerm: (termMonths) => set({ termMonths }),
 
       add: (item, quantity = 1) => {
         const lines = [...get().lines];
@@ -90,6 +106,16 @@ export const useCart = create<CartState>()(
 
       clear: () => set({ lines: [], lastAddedSlug: null }),
 
+      removeSubmitted: (sent) => {
+        const bySlug = new Map(sent.map((l) => [l.slug, l.quantity]));
+        set((s) => ({
+          lines: s.lines
+            .map((l) => ({ ...l, quantity: l.quantity - (bySlug.get(l.slug) ?? 0) }))
+            .filter((l) => l.quantity > 0),
+          lastAddedSlug: null,
+        }));
+      },
+
       reconcile: (fresh) => {
         const bySlug = new Map(fresh.map((f) => [f.slug, f]));
         let priceChanged = false;
@@ -99,27 +125,18 @@ export const useCart = create<CartState>()(
         const lines: CartLine[] = [];
         for (const line of get().lines) {
           const f = bySlug.get(line.slug);
-          if (!f) {
+          const limit = f ? maxFor(f) : 0;
+          if (!f || limit === 0) {
             removed = true;
             continue;
           }
-          if (f.priceQepik !== line.priceQepik) priceChanged = true;
-
-          const limit = maxFor({ stock: f.stock, trackStock: f.trackStock });
-          if (limit === 0) {
-            removed = true;
-            continue;
+          if (f.priceQepik !== line.priceQepik || f.creditPriceQepik !== line.creditPriceQepik) {
+            priceChanged = true;
           }
           const quantity = Math.min(line.quantity, limit);
           if (quantity !== line.quantity) stockAdjusted = true;
 
-          lines.push({
-            ...line,
-            priceQepik: f.priceQepik,
-            stock: f.stock,
-            trackStock: f.trackStock,
-            quantity,
-          });
+          lines.push({ ...line, ...f, quantity });
         }
 
         set({ lines });
@@ -127,15 +144,22 @@ export const useCart = create<CartState>()(
       },
     }),
     {
-      name: "sg-cart-v1",
+      name: STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ lines: state.lines }),
+      partialize: (state) => ({ lines: state.lines, termMonths: state.termMonths }),
       version: 1,
     },
   ),
 );
 
-/* ------------------------------ seçicilər ------------------------------ */
+// Başqa vərəqdə səbət dəyişəndə bu vərəq də yenilənsin: köhnə siyahı göndərilməsin
+// və geri yazılmasın. (Serverdə `window` yoxdur.)
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    // `key === null` — bütün yaddaş təmizlənib
+    if (e.key === STORAGE_KEY || e.key === null) void useCart.persist?.rehydrate();
+  });
+}
 
 export function cartCount(lines: CartLine[]): number {
   return lines.reduce((sum, l) => sum + l.quantity, 0);
@@ -145,9 +169,6 @@ export function cartSubtotal(lines: CartLine[]): number {
   return lines.reduce((sum, l) => sum + l.priceQepik * l.quantity, 0);
 }
 
-export function deliveryFeeFor(subtotalQepik: number): number {
-  if (subtotalQepik <= 0) return 0;
-  const { freeDeliveryOverQepik, deliveryFeeQepik } = shopConfig;
-  if (freeDeliveryOverQepik > 0 && subtotalQepik >= freeDeliveryOverQepik) return 0;
-  return deliveryFeeQepik;
+export function cartCreditTotal(lines: CartLine[]): number {
+  return lines.reduce((sum, l) => sum + l.creditPriceQepik * l.quantity, 0);
 }

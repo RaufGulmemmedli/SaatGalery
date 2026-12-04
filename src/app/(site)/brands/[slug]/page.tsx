@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { CatalogView } from "@/components/shop/CatalogView";
 import { PageHeader } from "@/components/ui/Primitives";
 import { getBrandBySlug, getFilterOptions, getProducts } from "@/lib/queries";
-import { shopParamsSchema } from "@/lib/validators";
-import { flattenSearchParams, type RawSearchParams } from "@/lib/searchParams";
+import { parseShopParams, type RawSearchParams } from "@/lib/searchParams";
 import { t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: brand.name,
     description: brand.description ?? `${brand.name} — ${t.brands.subtitle}`,
+    alternates: { canonical: `/brands/${slug}` },
   };
 }
 
@@ -31,11 +31,11 @@ export default async function BrandPage({ params, searchParams }: Props) {
   const brand = await getBrandBySlug(slug);
   if (!brand) notFound();
 
-  const parsed = shopParamsSchema.safeParse(flattenSearchParams(raw));
-  const shopParams = parsed.success ? parsed.data : {};
+  // Brend səhifədə sabitdir — URL-dəki `brand` parametri nəzərə alınmır.
+  const query: RawSearchParams = { ...raw, brand: undefined };
 
   const [result, options] = await Promise.all([
-    getProducts(shopParams, { brandSlug: slug }),
+    getProducts(parseShopParams(query), { brandSlug: slug }),
     getFilterOptions(),
   ]);
 
@@ -50,7 +50,11 @@ export default async function BrandPage({ params, searchParams }: Props) {
         result={result}
         options={options}
         pathname={`/brands/${slug}`}
-        searchParams={raw}
+        searchParams={query}
+        hideBrandFilter
+        emptyTitle="Bu brenddə hələ saat yoxdur"
+        emptyBody="Digər modellərə mağazada baxa bilərsiniz."
+        emptyAction={{ href: "/shop", label: "Bütün saatlar" }}
       />
     </>
   );

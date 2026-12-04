@@ -38,19 +38,9 @@ export const az = {
     collectionsTitle: "Seçilmiş kolleksiyalar",
     collectionsSub: "Hər kolleksiya müəyyən bir xarakter və istifadə üçün toplanıb.",
 
-    bestsellersEyebrow: "Ən çox seçilənlər",
-    bestsellersTitle: "Bestseller saatlar",
+    bestsellersEyebrow: "Populyar",
+    bestsellersTitle: "Ən çox seçilən saatlar",
     bestsellersSub: "Müştərilərimizin ən çox tərcih etdiyi modellər.",
-
-    showcaseEyebrow: "Saat Gallery",
-    showcaseTitle: "Zamanın imzası",
-    showcaseSub: "Sürüşdürərək markanın işarəsini hər bucaqdan görün.",
-    showcaseStep1: "Forma",
-    showcaseStep1Text: "Dairəvi bezel, ölçülüb-biçilmiş nisbətlər.",
-    showcaseStep2: "Detal",
-    showcaseStep2Text: "Tətbiq olunmuş indekslər və qızıl aksent.",
-    showcaseStep3: "İmza",
-    showcaseStep3Text: "Hər Saat Gallery saatının arxasında duran diqqət.",
 
     brandsEyebrow: "Brendlər",
     brandsTitle: "Brend üzrə alış-veriş",
@@ -59,39 +49,6 @@ export const az = {
     newArrivalsEyebrow: "Yeni",
     newArrivalsTitle: "Yeni gələnlər",
     newArrivalsSub: "Kolleksiyaya ən son əlavə olunan modellər.",
-
-    whyEyebrow: "Niyə Saat Gallery",
-    whyTitle: "Etibarın dörd dayağı",
-
-    reviewsEyebrow: "Müştəri rəyləri",
-    reviewsTitle: "Müştərilərimiz nə deyir",
-    reviewsEmpty:
-      "Hələ təsdiqlənmiş rəy yoxdur. İlk rəyi siz yazın — rəylər yoxlanıldıqdan sonra dərc olunur.",
-
-    galleryEyebrow: "Lifestyle",
-    galleryTitle: "Saat Gallery anları",
-    gallerySub: "Instagram hesabımızdan seçilmiş kadrlar.",
-    galleryEmpty: "Qalereya hələ konfiqurasiya olunmayıb.",
-
-    newsletterEyebrow: "Xəbər bülleteni",
-    newsletterTitle: "Yeni kolleksiyalardan ilk siz xəbər tutun",
-    newsletterSub: "Ayda bir məktub. Reklam yox, yalnız yeni gələnlər və məhdud buraxılışlar.",
-    newsletterPlaceholder: "E-poçt ünvanınız",
-    newsletterCta: "Abunə ol",
-    newsletterOk: "Abunəliyiniz qeydə alındı. Təşəkkür edirik.",
-    newsletterExists: "Bu e-poçt artıq abunədir.",
-    newsletterError: "Abunəlik alınmadı. Bir az sonra yenidən yoxlayın.",
-  },
-
-  why: {
-    item1Title: "Orijinallıq",
-    item1Text: "Yalnız rəsmi kanallardan təmin olunan saatlar.",
-    item2Title: "Zəmanət",
-    item2Text: "Hər saat üçün yazılı zəmanət və servis dəstəyi.",
-    item3Title: "Ekspert seçimi",
-    item3Text: "Kolleksiya saatçılıq təcrübəsi ilə seçilir.",
-    item4Title: "Təhlükəsiz çatdırılma",
-    item4Text: "Sığortalı qablaşdırma, Azərbaycan üzrə çatdırılma.",
   },
 
   common: {
@@ -113,9 +70,6 @@ export const az = {
     from: "min.",
     to: "maks.",
     piece: "əd.",
-    demo: "DEMO",
-    demoNotice:
-      "Bu məhsul nümunə (demo) məlumatıdır — qiymət, ehtiyat və xüsusiyyətlər real deyil.",
   },
 
   product: {
@@ -130,13 +84,11 @@ export const az = {
     removeFromWishlist: "Seçilmişlərdən çıxar",
     quantity: "Say",
     badgeNew: "Yeni",
-    badgeBestseller: "Bestseller",
-    badgeDiscount: (p: number) => `-${p}%`,
+    badgeBestseller: "Çox seçilən",
     description: "Təsvir",
     specifications: "Texniki xüsusiyyətlər",
     noSpecs: "Bu model üçün texniki xüsusiyyətlər hələ daxil edilməyib.",
     warranty: "Zəmanət",
-    delivery: "Çatdırılma",
     related: "Oxşar saatlar",
     recentlyViewed: "Son baxdıqlarınız",
     reference: "Referans",
@@ -157,8 +109,6 @@ export const az = {
     },
     warrantyBody:
       "Saat rəsmi zəmanət kartı ilə təqdim olunur. Zəmanət müddəti ərzində istehsal qüsurları ödənişsiz aradan qaldırılır. Mexaniki zədə, su təsiri (davamlılıq həddindən artıq) və icazəsiz servis zəmanəti ləğv edir.",
-    deliveryBody:
-      "Bakı daxilində 1–2 iş günü, regionlara 2–4 iş günü. Sifariş sığortalı və möhürlü qutuda göndərilir. Çatdırılma haqqı səbətdə hesablanır.",
   },
 
   shop: {
@@ -216,55 +166,17 @@ export const az = {
     empty: "Səbətiniz boşdur.",
     emptyHint: "Kolleksiyaya baxıb bəyəndiyiniz saatı əlavə edin.",
     emptyCta: "Kolleksiyaya bax",
-    subtotal: "Ara cəm",
-    delivery: "Çatdırılma",
-    deliveryFree: "Pulsuz",
-    deliveryAtCheckout: "Sifarişdə hesablanır",
-    discount: "Endirim",
-    total: "Yekun",
-    checkout: "Sifarişi tamamla",
     continueShopping: "Alış-verişə davam et",
     remove: "Çıxar",
     itemCount: (n: number) => `${n} məhsul`,
-    freeDeliveryHint: (left: string) => `${left} daha əlavə edin — çatdırılma pulsuz olsun`,
     priceChanged: "Bəzi məhsulların qiyməti dəyişib — səbət yeniləndi.",
     stockAdjusted: "Ehtiyat dəyişdiyi üçün say azaldıldı.",
     removedUnavailable: "Satışda olmayan məhsullar səbətdən çıxarıldı.",
   },
 
   checkout: {
-    title: "Sifarişin tamamlanması",
-    contactSection: "Əlaqə məlumatları",
-    deliverySection: "Çatdırılma",
-    paymentSection: "Ödəniş üsulu",
-    summarySection: "Sifariş xülasəsi",
-    fullName: "Ad və soyad",
-    phone: "Telefon",
     phoneHint: "Məs. 050 123 45 67",
-    email: "E-poçt",
-    address: "Ünvan",
-    addressHint: "Küçə, bina, mənzil",
-    city: "Şəhər / rayon",
-    cityPlaceholder: "Seçin",
-    notes: "Əlavə qeyd",
-    notesHint: "Zəng vaxtı, orientir və s.",
-    placeOrder: "Sifarişi təsdiqlə",
     submitting: "Göndərilir…",
-    cod: "Qapıda nağd ödəniş",
-    codHint: "Saatı aldıqdan sonra kuryerə ödəyirsiniz.",
-    bankTransfer: "Bank köçürməsi",
-    bankTransferHint: "Sifarişdən sonra hesab məlumatları sizə göndərilir.",
-    card: "Onlayn kart ödənişi",
-    cardDisabled:
-      "Onlayn kart ödənişi hələ aktiv deyil — real ödəniş provayderi qoşulduqdan sonra açılacaq.",
-    emptyCart: "Səbət boş olduğu üçün sifariş verilə bilməz.",
-    successTitle: "Sifarişiniz qeydə alındı",
-    successBody:
-      "Operatorumuz qısa müddətdə sizinlə əlaqə saxlayacaq. Sifariş nömrəsini saxlayın.",
-    orderNo: "Sifariş nömrəsi",
-    paymentNotice:
-      "Diqqət: bu mərhələdə heç bir ödəniş alınmır. Ödəniş seçdiyiniz üsulla həyata keçirilir.",
-    backToShop: "Mağazaya qayıt",
   },
 
   contact: {
@@ -294,8 +206,6 @@ export const az = {
     shopTitle: "Mağaza",
     helpTitle: "Dəstək",
     legalTitle: "Hüquqi",
-    shipping: "Çatdırılma",
-    returns: "Qaytarma və zəmanət",
     privacy: "Məxfilik siyasəti",
     terms: "İstifadə şərtləri",
     rights: (year: number) => `© ${year} Saat Gallery. Bütün hüquqlar qorunur.`,
@@ -304,8 +214,6 @@ export const az = {
 
   pages: {
     aboutTitle: "Haqqımızda",
-    shippingTitle: "Çatdırılma",
-    returnsTitle: "Qaytarma və zəmanət",
     privacyTitle: "Məxfilik siyasəti",
     termsTitle: "İstifadə şərtləri",
     placeholderNotice:
@@ -343,28 +251,6 @@ export const az = {
     SMART: "Smart",
   },
 
-  orderStatus: {
-    PENDING: "Gözləyir",
-    CONFIRMED: "Təsdiqlənib",
-    PROCESSING: "Hazırlanır",
-    SHIPPED: "Göndərilib",
-    DELIVERED: "Çatdırılıb",
-    CANCELLED: "Ləğv edilib",
-  },
-
-  paymentMethod: {
-    CASH_ON_DELIVERY: "Qapıda nağd",
-    BANK_TRANSFER: "Bank köçürməsi",
-    CARD_ONLINE: "Onlayn kart",
-  },
-
-  paymentStatus: {
-    UNPAID: "Ödənilməyib",
-    AWAITING_PROVIDER: "Provayder gözlənilir",
-    PAID: "Ödənilib",
-    REFUNDED: "Geri qaytarılıb",
-  },
-
   adminRole: {
     SUPERADMIN: "Super admin",
     ADMIN: "Admin",
@@ -393,11 +279,8 @@ export const az = {
       brands: "Brendlər",
       categories: "Kateqoriyalar",
       collections: "Kolleksiyalar",
-      orders: "Sifarişlər",
       customers: "Müştərilər",
-      discounts: "Endirimlər",
       banners: "Bannerlər",
-      reviews: "Rəylər",
       pages: "Səhifələr",
       users: "İstifadəçilər",
       storefront: "Saytı aç",
@@ -405,15 +288,9 @@ export const az = {
 
     dashboard: {
       title: "Satış icmalı",
-      totalOrders: "Sifarişlər",
-      revenue: "Dövriyyə",
-      pendingOrders: "Gözləyən sifariş",
       products: "Aktiv məhsul",
       lowStock: "Ehtiyatı azalan",
-      recentOrders: "Son sifarişlər",
-      topProducts: "Ən çox satılanlar",
       noData: "Hələ məlumat yoxdur.",
-      revenueNote: "Dövriyyə yalnız ləğv edilməyən sifarişlər üzrə hesablanır.",
     },
 
     products: {
@@ -439,9 +316,8 @@ export const az = {
       removeImage: "Şəkli sil",
       flags: "Nişanlar",
       isNew: "Yeni",
-      isBestseller: "Bestseller",
+      isBestseller: "Çox seçilən",
       isActive: "Aktiv (saytda görünür)",
-      isDemo: "Demo məlumat",
       specs: "Texniki xüsusiyyətlər",
       seo: "SEO",
       metaTitle: "Meta başlıq",
@@ -456,39 +332,6 @@ export const az = {
       importFile: "CSV faylı",
       importRun: "İdxal et",
       importResult: (ok: number, fail: number) => `${ok} sətir idxal edildi, ${fail} sətir xəta.`,
-      deleteDemo: "Bütün demo məhsulları sil",
-      deleteDemoConfirm:
-        "Demo işarəli bütün məhsullar, brendlər və kateqoriyalar silinsin? Real məlumata toxunulmur.",
-    },
-
-    orders: {
-      title: "Sifarişlər",
-      orderNo: "Sifariş №",
-      customer: "Müştəri",
-      date: "Tarix",
-      status: "Status",
-      payment: "Ödəniş",
-      total: "Yekun",
-      items: "Məhsullar",
-      changeStatus: "Statusu dəyiş",
-      statusUpdated: "Status yeniləndi.",
-      empty: "Hələ sifariş yoxdur.",
-      detailTitle: (no: string) => `Sifariş ${no}`,
-      deliveryInfo: "Çatdırılma məlumatı",
-      customerInfo: "Müştəri məlumatı",
-      restockNotice: "Sifariş ləğv edilərkən məhsullar ehtiyata geri qaytarılır.",
-      filterAll: "Hamısı",
-    },
-
-    customers: {
-      title: "Müştərilər",
-      name: "Ad",
-      phone: "Telefon",
-      email: "E-poçt",
-      city: "Şəhər",
-      orders: "Sifariş sayı",
-      spent: "Ümumi məbləğ",
-      empty: "Hələ müştəri yoxdur.",
     },
 
     brands: {
@@ -532,25 +375,6 @@ export const az = {
       empty: "Hələ kolleksiya yoxdur.",
     },
 
-    discounts: {
-      title: "Endirimlər",
-      new: "Yeni endirim",
-      code: "Kod",
-      type: "Tip",
-      typePercent: "Faiz (%)",
-      typeFixed: "Sabit məbləğ (₼)",
-      value: "Dəyər",
-      minSubtotal: "Minimum səbət məbləği (₼)",
-      maxUses: "Maksimum istifadə sayı",
-      usedCount: "İstifadə olunub",
-      startsAt: "Başlama",
-      endsAt: "Bitmə",
-      isActive: "Aktiv",
-      saved: "Endirim yadda saxlanıldı.",
-      deleted: "Endirim silindi.",
-      empty: "Hələ endirim kodu yoxdur.",
-    },
-
     banners: {
       title: "Bannerlər",
       new: "Yeni banner",
@@ -567,20 +391,6 @@ export const az = {
       saved: "Banner yadda saxlanıldı.",
       deleted: "Banner silindi.",
       empty: "Hələ banner yoxdur.",
-    },
-
-    reviews: {
-      title: "Rəylər",
-      author: "Müəllif",
-      product: "Məhsul",
-      rating: "Qiymət",
-      body: "Rəy",
-      approve: "Təsdiqlə",
-      unapprove: "Təsdiqi götür",
-      approved: "Təsdiqlənib",
-      waiting: "Gözləyir",
-      empty: "Hələ rəy yoxdur.",
-      notice: "Rəylər yalnız təsdiqləndikdən sonra saytda görünür. Rəy uydurmaq olmaz.",
     },
 
     sitePages: {
@@ -609,27 +419,6 @@ export const az = {
       lastSuperadmin: "Son super admini silmək və ya rolunu dəyişmək olmaz.",
       empty: "İstifadəçi yoxdur.",
     },
-
-    rolesNotice:
-      "Rollar: Super admin — hər şey; Admin — məhsul, sifariş, məzmun; Redaktor — məhsul və məzmun (silmə yoxdur); Baxış — yalnız oxuma.",
   },
 
-  cities: [
-    "Bakı",
-    "Sumqayıt",
-    "Gəncə",
-    "Mingəçevir",
-    "Şirvan",
-    "Naxçıvan",
-    "Şəki",
-    "Lənkəran",
-    "Quba",
-    "Qazax",
-    "Xaçmaz",
-    "Göyçay",
-    "Zaqatala",
-    "Salyan",
-    "Bərdə",
-    "Digər rayon",
-  ],
 } as const;

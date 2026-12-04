@@ -1,102 +1,43 @@
 import type { AdminRole } from "@prisma/client";
 
 /**
- * Rol → icazə cədvəli.
- * Bu fayl həm server, həm klient tərəfdən import oluna bilər (yan təsir yoxdur).
- * Faktiki yoxlama HƏMİŞƏ serverdə `requirePermission()` ilə aparılır —
- * klientdəki `can()` yalnız UI-nı gizlətmək üçündür.
+ * Rol → icazə cədvəli. Server və klient tərəfdən import oluna bilər.
+ * Faktiki yoxlama HƏMİŞƏ serverdə `requirePermission()` ilə aparılır.
  */
 
-export type Permission =
-  | "dashboard.read"
-  | "product.read"
-  | "product.write"
-  | "product.delete"
-  | "order.read"
-  | "order.write"
-  | "customer.read"
-  | "content.read"
-  | "content.write"
-  | "content.delete"
-  | "discount.read"
-  | "discount.write"
-  | "discount.delete"
-  | "review.read"
-  | "review.write"
-  | "user.read"
-  | "user.write"
-  | "user.delete";
-
-const ALL: Permission[] = [
+const ALL = [
   "dashboard.read",
   "product.read",
   "product.write",
   "product.delete",
-  "order.read",
-  "order.write",
+  "request.read",
+  "request.write",
+  "request.documents",
+  "seller.read",
+  "seller.write",
   "customer.read",
+  "customer.write",
   "content.read",
   "content.write",
   "content.delete",
-  "discount.read",
-  "discount.write",
-  "discount.delete",
-  "review.read",
-  "review.write",
   "user.read",
   "user.write",
   "user.delete",
-];
+] as const;
 
-/**
- * İcazələr FAIL-CLOSED-dur: siyahıda olmayan hər şey qadağandır.
- * Yeni icazə əlavə edəndə mütləq lazım olan rollara əlavə edin.
- */
+export type Permission = (typeof ALL)[number];
+
+/** FAIL-CLOSED: siyahıda olmayan hər şey qadağandır. */
 const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
   SUPERADMIN: ALL,
-  ADMIN: [
-    "dashboard.read",
-    "product.read",
-    "product.write",
-    "product.delete",
-    "order.read",
-    "order.write",
-    "customer.read",
-    "content.read",
-    "content.write",
-    "content.delete",
-    "discount.read",
-    "discount.write",
-    "discount.delete",
-    "review.read",
-    "review.write",
-  ],
-  EDITOR: [
-    "dashboard.read",
-    "product.read",
-    "product.write",
-    "order.read",
-    "content.read",
-    "content.write",
-    "review.read",
-    "review.write",
-  ],
-  VIEWER: [
-    "dashboard.read",
-    "product.read",
-    "order.read",
-    "customer.read",
-    "content.read",
-    "discount.read",
-    "review.read",
-  ],
+  ADMIN: ALL.filter((p) => !p.startsWith("user.")),
+  EDITOR: ["dashboard.read", "product.read", "product.write", "content.read", "content.write"],
+  VIEWER: ["dashboard.read", "product.read", "content.read"],
 };
 
 export function can(role: AdminRole | undefined | null, permission: Permission): boolean {
   if (!role) return false;
-  const list = ROLE_PERMISSIONS[role];
-  if (!list) return false;
-  return list.includes(permission);
+  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
 
 export function permissionsFor(role: AdminRole | undefined | null): readonly Permission[] {

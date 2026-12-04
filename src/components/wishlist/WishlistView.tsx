@@ -13,31 +13,59 @@ import { t } from "@/lib/i18n";
 export function WishlistView() {
   const slugs = useWishlist((s) => s.slugs);
   const clear = useWishlist((s) => s.clear);
+  const prune = useWishlist((s) => s.prune);
 
-  const [items, setItems] = useState<ProductCardData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<ProductCardData[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const key = slugs.join(",");
 
   useEffect(() => {
-    if (!slugs.length) {
+    if (!key) {
       setItems([]);
-      setLoading(false);
       return;
     }
     let cancelled = false;
-    setLoading(true);
-    fetchProductsBySlugs(slugs).then((rows) => {
-      if (cancelled) return;
-      setItems(rows);
-      setLoading(false);
-    });
+    const requested = key.split(",").slice(0, 60);
+    setFailed(false);
+    fetchProductsBySlugs(requested)
+      .then((rows) => {
+        if (cancelled) return;
+        setItems(rows);
+        // Boş cavab müvəqqəti nasazlıq da ola bilər — onda heç nə silinmir.
+        if (rows.length > 0 && rows.length < requested.length) {
+          const found = new Set(rows.map((r) => r.slug));
+          prune(requested.filter((s) => !found.has(s)));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [slugs]);
+  }, [key, attempt, prune]);
 
-  if (loading) return <ProductGridSkeleton count={4} />;
+  if (failed) {
+    return (
+      <EmptyState
+        title={t.errors.generalTitle}
+        body="İnternet bağlantınızı yoxlayıb yenidən cəhd edin."
+        action={
+          <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+            {t.errors.retry}
+          </Button>
+        }
+      />
+    );
+  }
 
-  if (items.length === 0) {
+  if (items === null) return <ProductGridSkeleton count={4} />;
+
+  // Ürəyi söndürülən məhsul yeni sorğunu gözləmədən siyahıdan çıxır.
+  const visible = items.filter((p) => slugs.includes(p.slug));
+
+  if (visible.length === 0) {
     return (
       <EmptyState
         title={t.wishlist.empty}
@@ -50,17 +78,17 @@ export function WishlistView() {
 
   return (
     <>
-      <div className="mb-8 flex items-center justify-between border-b border-line pb-5">
+      <div className="mb-8 flex items-center justify-between gap-4 border-b border-line pb-5">
         <p className="font-sans text-[11px] uppercase tracking-[0.18em] text-muted">
-          {t.shop.results(items.length)}
+          {t.shop.results(visible.length)}
         </p>
-        <Button variant="ghost" size="sm" onClick={clear} className="px-0">
+        <Button variant="ghost" size="sm" onClick={clear} className="px-0 sm:px-0">
           {t.wishlist.clear}
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-12 sm:gap-x-8 lg:grid-cols-4">
-        {items.map((p) => (
+        {visible.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
       </div>

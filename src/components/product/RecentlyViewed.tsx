@@ -20,21 +20,29 @@ export function TrackRecentlyViewed({ slug }: { slug: string }) {
 export function RecentlyViewed({ excludeSlug }: { excludeSlug?: string }) {
   const slugs = useRecentlyViewed((s) => s.slugs);
   const [items, setItems] = useState<ProductCardData[]>([]);
+  // Mətn açar: siyahı məzmunca dəyişməyəndə sorğu təkrarlanmır.
+  const key = slugs
+    .filter((s) => s !== excludeSlug)
+    .slice(0, 4)
+    .join(",");
 
   useEffect(() => {
-    const list = slugs.filter((s) => s !== excludeSlug).slice(0, 4);
-    if (!list.length) {
+    if (!key) {
       setItems([]);
       return;
     }
     let cancelled = false;
-    fetchProductsBySlugs(list).then((rows) => {
-      if (!cancelled) setItems(rows);
-    });
+    fetchProductsBySlugs(key.split(","))
+      .then((rows) => {
+        if (!cancelled) setItems(rows);
+      })
+      .catch(() => {
+        /* köməkçi bölmədir — alınmasa göstərilmir */
+      });
     return () => {
       cancelled = true;
     };
-  }, [slugs, excludeSlug]);
+  }, [key]);
 
   if (items.length === 0) return null;
 

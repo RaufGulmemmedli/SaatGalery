@@ -1,320 +1,278 @@
-# Saat Gallery — Luxury Watch
+# Saat Gallery — saat kreditinə sorğu saytı
 
-Lüks saat butiki üçün tam funksional e-ticarət saytı: mağaza, səbət, sifariş və
-admin paneli. Next.js App Router + TypeScript + Tailwind + Prisma/PostgreSQL.
+Saat kataloqu və **kreditlə almaq üçün sorğu** sistemi. Saytda onlayn ödəniş,
+çatdırılma və sifariş yoxdur: müştəri saatı seçir, qısa forma doldurur, satıcı
+zəng edib qalan işi aparır.
 
-Sayt dili **Azərbaycan dilidir**, valyuta **AZN (₼)**. İngilis/rus dili üçün
-struktur hazırdır (bax: [Çoxdillilik](#çoxdillilik)).
+Texnologiyalar: Next.js 15 (App Router), React 19, TypeScript, Tailwind 4,
+Prisma + PostgreSQL (Supabase), Supabase Storage. Sayt dili Azərbaycan dili,
+valyuta AZN.
 
 ---
 
-## 1. Tez başlanğıc
+## 1. Kim nə edir
+
+| Kim | Giriş ünvanı | Giriş məlumatı | Nə edə bilir |
+| --- | --- | --- | --- |
+| Ziyarətçi | — | — | Kataloqa baxır, səbətə və seçilmişlərə əlavə edir |
+| Müştəri | `/login`, `/register` | telefon + şifrə | Kredit sorğusu göndərir, statusunu `/account`-da izləyir |
+| Satıcı | `/seller/login` | e-poçt + şifrə | Öz sorğuları, statuslar, zəng qeydləri, şəxsi link və QR, statistika, profil |
+| Admin | `/admin/login` | e-poçt + şifrə | Aşağıdakı rollara görə |
+
+### Admin rolları
+
+| Rol | İcazələr |
+| --- | --- |
+| `SUPERADMIN` | Hər şey, o cümlədən admin istifadəçilər |
+| `ADMIN` | İstifadəçi idarəsindən başqa hər şey (sorğular, vəsiqə şəkilləri, satıcılar, müştərilər, kataloq, məzmun) |
+| `EDITOR` | Məhsul və məzmun yaratmaq/redaktə etmək. Sorğuları və müştəriləri görmür |
+| `VIEWER` | İcmal, məhsul və məzmuna yalnız baxış |
+
+İcazələr [src/lib/rbac.ts](src/lib/rbac.ts) faylındadır və hər server action /
+route handler daxilində ayrıca yoxlanılır. Satıcı hesablarını yalnız admin
+yaradır; açıq satıcı qeydiyyatı yoxdur.
+
+---
+
+## 2. Satıcı linkləri
+
+Hər satıcının linki var: `https://sayt.az/s/{kod}`. Kodu satıcını yaradan admin
+seçir. Konkret məhsula link: `/s/{kod}?to=/product/{slug}` (satıcı panelində
+hazır qurulur). Satıcı linki kopyalayır və ya QR kodunu yükləyir. Link bir dəfə
+açılıbsa, satıcının kodu artıq dəyişdirilmir.
+
+Sorğunun kimə düşməsi:
+
+1. Ziyarətçi linki açır — brauzerdə 30 günlük cookie yazılır. Sonra başqa link
+   açılsa, **sonuncu** link üstündür.
+2. Müştəri həmin brauzerdə qeydiyyatdan keçəndə və ya daxil olanda həmin satıcıya
+   bağlanır. Sorğu göndəriləndə isə link yalnız müştərinin sonuncu girişindən
+   sonra açılıbsa (və ya müştərinin aktiv satıcısı yoxdursa) üstün sayılır.
+3. Əks halda sorğu müştərinin əvvəlki (aktiv) satıcısına düşür.
+4. O da yoxdursa, sorğu **“Təyin edilməyib”** qalır və admin satıcı təyin edir.
+
+Admin sorğunu tək-tək başqa satıcıya verə və ya bir satıcının bütün **açıq**
+sorğularını (istəsə müştərilərini də) başqasına köçürə bilər. Müştərilər
+köçürüləndə köçürmədən əvvəl açılmış linklər nəzərə alınmır; sonradan açılan
+link yenə üstündür.
+
+Link açılışları günlük sayılır (botlar və link önizləmələri çıxılır). Bu, unikal
+ziyarətçi sayı deyil.
+
+Məhdudiyyət: bağlılıq brauzer cookie-sinə əsaslanır. Instagram/TikTok
+daxilindəki brauzerdə açılan link adi brauzerə keçmir.
+
+---
+
+## 3. Kredit axını
+
+### Qiymətlər
+
+- Hər məhsulun **nağd qiyməti** və **kredit qiyməti** ayrıca yazılır.
+- Endirim **faizlə deyil, AZN məbləği ilə**, nağd və kredit üçün ayrıca verilir.
+- Müddətlər: **6 / 12 / 15 / 18 ay**. Kredit qiyməti bütün müddətlər üçün eynidir,
+  aylara bərabər bölünür, qəpik qalığı sonuncu aya əlavə olunur.
+- Pul bazada qəpiklə (tam ədəd) saxlanılır.
+- Sorğu göndəriləndə qiymətlər serverdə bazadan yenidən hesablanır və sorğunun
+  içində surəti saxlanılır; sonrakı qiymət dəyişikliyi köhnə sorğuya təsir etmir.
+
+### Müştəri nə edir
+
+Baxır → səbətə əlavə edir (giriş tələb olunmur) → tamamlayanda daxil olur və ya
+qeydiyyatdan keçir (səbət itmir) → qısa addımlarla doldurur:
+
+- ad, soyad, öz telefonu, ünvan;
+- şəxsiyyət vəsiqəsinin **hər iki üzünün** şəkli;
+- iki əlaqə şəxsi (ad, telefon, qohumluq);
+- “Aktiv gecikməniz var?” — “bəli” cavabı qəbul olunur, amma sorğuda işarələnir;
+- razılıq.
+
+FIN kod soruşulmur. Bir müştəri 24 saatda ən çox 5 sorğu göndərə bilər, 2 dəqiqə
+içində təkrarlanan eyni sorğu ikinci dəfə yaradılmır.
+
+### Statuslar
+
+`Yeni → Əlaqə saxlanıldı → Yoxlanılır → Təsdiqləndi → Rəsmiləşdirildi`, əlavə
+olaraq `Rədd edildi` və `Ləğv edildi` (**səbəb mütləqdir**). Keçidlərin ardıcıllığı
+məcburi deyil: sorğunun satıcısı və admin istənilən statusu seçə bilər, hər
+dəyişiklik tarixçəyə yazılır. Müştəri statusu hesabında görür.
+
+### Satıcı və admin alətləri
+
+- Eyni telefonla başqa sorğu olduqda xəbərdarlıq.
+- Zəng qeydləri və “yenidən zəng et” xatırlatması (Bakı vaxtı).
+- Satıcı statistikası: link açılışı, sorğular, təsdiqlənənlər.
+- Admin üçün Excel-də açılan **CSV ixracı** (siyahıdakı filtrlərlə).
+- Admin satıcı və müştəri şifrəsini yeniləyə, hesabı deaktiv edə bilər.
+- Hər admin öz şifrəsini “Şifrəni dəyiş” səhifəsində (`/admin/account`) dəyişir.
+- Müştəri tələb etdikdə SUPERADMIN və ADMIN sorğunu vəsiqə şəkilləri ilə birlikdə
+  həmişəlik silə bilər.
+
+Ehtiyat sayı sorğu ilə **azalmır** — sorğu satış deyil. Ehtiyatı admin dəyişir.
+
+---
+
+## 4. Lokal quraşdırma
+
+Node.js 22+ və PostgreSQL lazımdır.
 
 ```bash
 npm install
+cp .env.example .env      # sonra .env faylını doldurun
+docker compose up -d      # lokal PostgreSQL (istəyə görə)
+npx prisma migrate deploy
+npm run db:seed           # ilk admin + hüquqi səhifə qaralamaları
+npm run dev
 ```
 
-```bash
-cp .env.example .env
-```
+Seed məhsul, brend və ya başqa nümunə məlumat yaratmır. Kataloq tam admin paneldən
+doldurulur.
 
-`.env` faylında ən azı bunları doldurun:
+İlk addımlar:
 
-- `DATABASE_URL` — PostgreSQL bağlantısı
-- `AUTH_SECRET` — ən azı 32 simvol təsadüfi açar
-- `SEED_ADMIN_EMAIL` və `SEED_ADMIN_PASSWORD` — ilk admin hesabı
+1. `/admin/login` — seed-dəki e-poçt və şifrə.
+2. **Brendlər** və **Kateqoriyalar**, sonra **Məhsullar** (şəkil, nağd və kredit qiyməti).
+3. **Satıcılar** → yeni satıcı (e-poçt + şifrə + link kodu). Satıcı şifrəni sonra
+   öz profilində dəyişə bilər.
+4. **Səhifələr** — məxfilik, şərtlər və haqqımızda mətnlərini tamamlayın.
 
-`AUTH_SECRET` yaratmaq üçün:
+### Məhsulların CSV ilə idxalı
+
+Başlıq sətri: `brend;model;qiymet;kredit_qiymet;endirim;kredit_endirim;ehtiyat;cins;kateqoriya;mexanizm;diametr;korpus;qayis;suse;su;siferblat;zemanet_ay;sekil_url`
+
+Mütləq sütunlar: `brend, model, qiymet, kredit_qiymet`. `endirim` və
+`kredit_endirim` AZN məbləğidir. Bir neçə şəkil `|` ilə ayrılır. Fayl UTF-8, ən
+çox 300 sətir və 1 MB. İdxal yalnız yeni məhsul əlavə edir, mövcudu dəyişmir.
+
+---
+
+## 5. Mühit dəyişənləri
+
+| Dəyişən | Mütləqdir | İzah |
+| --- | --- | --- |
+| `DATABASE_URL` | bəli | Tətbiqin bağlantısı. Supabase: Transaction pooler (6543, `?pgbouncer=true`) |
+| `DIRECT_URL` | bəli | Miqrasiyalar üçün. Supabase: Session pooler (5432). Lokalda `DATABASE_URL` ilə eyni |
+| `AUTH_SECRET` | bəli | Bütün sessiyaların imza açarı, ən azı 32 simvol |
+| `NEXT_PUBLIC_SUPABASE_URL` | production-da | Supabase layihə ünvanı |
+| `SUPABASE_SECRET_KEY` | production-da | Supabase **secret** açarı. Yalnız server. Heç vaxt `NEXT_PUBLIC_` etməyin |
+| `NEXT_PUBLIC_SITE_URL` | production-da | Saytın real ünvanı (satıcı linki, QR, SEO, sitemap) |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | yalnız seed | İlk `SUPERADMIN`. Şifrə ən azı 8 simvol |
+| `NEXT_PUBLIC_CONTACT_PHONE`, `_EMAIL`, `_ADDRESS` | tövsiyə | Footer, əlaqə səhifəsi, “şifrəni unutmusunuz” mətni |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_INSTAGRAM_URL` | xeyr | Əlaqə linkləri |
+| `NEXT_PUBLIC_LOGO_URL`, `_OG_IMAGE_URL`, `_HERO_IMAGE_URL` | xeyr | Brend şəkilləri |
+
+`AUTH_SECRET` yaratmaq:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
-Lokal PostgreSQL (Docker ilə):
+`NEXT_PUBLIC_` ilə başlayan dəyişənlər dəyişəndə saytı **yenidən build** edin.
+`.env` faylı git-ə əlavə edilmir.
+
+---
+
+## 6. Verilənlər bazası
+
+Miqrasiyalar `prisma/migrations` qovluğundadır:
+
+- `20261204070441_init` — ilkin (köhnə mağaza) sxemi;
+- `20261204090000_credit_requests` — kredit sistemi.
+
+Serverdə yalnız `npx prisma migrate deploy` istifadə edin (`db push` yox).
+
+**Diqqət:** ikinci miqrasiya köhnə mağaza cədvəllərini (sifarişlər, endirimlər,
+rəylər, abunəçilər) və demo yazıları **silir**. Bazada saxlanmalı köhnə məlumat
+varsa, əvvəlcə ehtiyat nüsxə çıxarın.
+
+Baza əvvəllər `db push` ilə yaradılıbsa və `migrate deploy` “database schema is
+not empty” (P3005) xətası verirsə, ilkin miqrasiyanı tətbiq edilmiş kimi qeyd edin:
 
 ```bash
-docker compose up -d
-```
-
-Docker yoxdursa Neon / Supabase kimi pulsuz hostinq götürüb `DATABASE_URL`-i
-oradan yazın.
-
-Sxemi bazaya tətbiq edin və test məlumatını yükləyin:
-
-```bash
-npx prisma migrate dev --name init
-```
-
-```bash
-npm run db:seed
-```
-
-```bash
-npm run dev
-```
-
-- Mağaza: http://localhost:3000
-- Admin: http://localhost:3000/admin (seed-də verdiyiniz e-poçt/şifrə ilə)
-
----
-
-## 2. Scriptlər
-
-| Script | Nə edir |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | `prisma generate` + production build |
-| `npm start` | Production server (build-dən sonra) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint |
-| `npm run db:migrate` | `prisma migrate dev` |
-| `npm run db:push` | Sxemi miqrasiyasız tətbiq et |
-| `npm run db:seed` | Admin + səhifə şablonları + demo katalog |
-| `npm run db:studio` | Prisma Studio |
-
----
-
-## 3. Demo məlumat barədə — vacib
-
-### Bazasız da işləyən kataloq
-
-`src/lib/catalog/demoCatalog.ts` saytın daxili nümunə kataloqudur (18 model,
-5 brend, 5 kateqoriya, 4 kolleksiya). **Baza qoşulmayanda və ya bazada bir dənə
-də aktiv məhsul olmayanda** mağaza, filtrlər, məhsul səhifəsi, seçilmişlər və
-ana səhifə bölmələri bu kataloqla işləyir — sayt heç vaxt boş görünmür.
-
-Bazaya ən azı bir aktiv məhsul düşən kimi demo kataloq **tamamilə söndürülür**
-və hər şey bazadan oxunur (`hasRealCatalog()` — `src/lib/queries.ts`). Filtr sıfır
-nəticə qaytaranda demo məhsul sızmır.
-
-Sifariş, səbətin server yoxlaması və admin paneli **həmişə bazaya** yazır —
-onlar üçün `DATABASE_URL` mütləqdir.
-
-### Demo nişanı
-
-Seed yaratdığı və daxili kataloqdakı **bütün** məhsul, brend, kateqoriya və
-kolleksiya `isDemo: true` işarəsi daşıyır və saytda **DEMO** nişanı ilə
-göstərilir.
-
-- Brend və model adları **uydurmadır** — real saat evlərinə aid deyil.
-- Qiymət, ehtiyat və texniki xüsusiyyətlər **real deyil**.
-- **Heç bir müştəri rəyi seed edilmir** — uydurma rəy yaradılmır. Rəylər yalnız
-  admin paneldən təsdiqləndikdən sonra saytda görünür.
-- Hüquqi səhifələr (`/about`, `/shipping`, `/returns`, `/privacy`, `/terms`)
-  **qaralama şablon** kimi yaradılır və saytda "bu nümunə şablondur"
-  xəbərdarlığı göstərilir.
-
-Real inventarı yüklədikdən sonra:
-
-1. Admin → Məhsullar → **CSV ilə idxal** (və ya əl ilə əlavə)
-2. Admin → Məhsullar → **Bütün demo məhsulları sil**
-3. Admin → Səhifələr → real mətni yazıb "Qaralama" işarəsini götürün
-4. `.env`-də `SEED_DEMO_PRODUCTS="false"`
-
-### CSV idxalının sütunları
-
-Ayırıcı `;` və ya `,`. Mütləq sütunlar: `brend`, `model`, `qiymet`.
-
-```
-brend;model;qiymet;kohne_qiymet;ehtiyat;cins;kateqoriya;mexanizm;diametr;korpus;qayis;suse;su;siferblat;zemanet_ay;sekil_url
-```
-
-- `cins`: `MALE` | `FEMALE` | `UNISEX`
-- `mexanizm`: `AUTOMATIC` | `MANUAL` | `QUARTZ` | `SOLAR` | `KINETIC` | `SMART`
-- `qiymet` / `kohne_qiymet`: AZN (`2480` və ya `2480.50`)
-
-Brend və kateqoriya adı bazada yoxdursa avtomatik yaradılır. İdxal edilən
-məhsullar `isDemo: false` olur.
-
----
-
-## 4. Dizayn, loqo və hero
-
-Tema **açıqdır**: fil sümüyü fon (`#F7F5F0`), tünd kömür mətn (`#14130F`),
-şampan qızılı yalnız aksent (`#B08D57`, kiçik mətn üçün `#8A6B3C` — AA
-kontrast). Bütün tokenlər `src/app/globals.css` → `@theme` blokundadır;
-səth tonları: `ivory` (səhifə), `cream` (kart), `sand` (növbələşən bölmə).
-
-**Hero** tam enli şəkillə başlayır. Şəkil mənbəyi:
-
-1. Admin → Banner → `HERO` slotundakı şəkil
-2. `.env` → `NEXT_PUBLIC_HERO_IMAGE_URL`
-3. heç biri yoxdursa — işıqlı studiya kətanı + vektor saat təqdimatı
-   (fotoşəkil kimi təqdim edilmir)
-
-Mobildə vizual yuxarıda, mətn aşağıda yerləşir (üst-üstə düşmür); lg-dən
-yuxarı tam enli kompozisiya + scrim işləyir.
-
-Standart halda sayt daxili **vektor saat işarəsi + tipoqrafik wordmark**
-istifadə edir (şrift asılılığı olmayan SVG).
-
-Öz loqonuzu qoşmaq:
-
-1. Faylı `public/brand/logo.svg` (və ya `.png`) kimi yerləşdirin
-2. `.env`-də `NEXT_PUBLIC_LOGO_URL="/brand/logo.svg"`
-
-Bundan sonra header, footer, admin paneli və giriş səhifəsi avtomatik dəyişir.
-
-Rəng palitrası `src/app/globals.css` → `@theme` bloku:
-`#080808` (qara), `#C6A775` (şampan qızılı), `#F7F5F0` (fil sümüyü),
-`#1C1C1C` (tünd boz), `#888888` (boz). Qızıl yalnız aksent kimi istifadə olunur.
-
----
-
-## 5. Kinematik loqo showcase (Apple üslubu scroll)
-
-`src/components/home/CinematicShowcase.tsx` — GSAP ScrollTrigger ilə `pin` +
-`scrub` + timeline. Səhnənin subyekti **marka işarəsidir**:
-`src/components/brand/Logo3D.tsx` həndəsəni kodla qurur (silindr korpus, torus
-bezel, tətbiq olunmuş indekslər, əqrəblər, taç) və onu React Three Fiber ilə
-real 3D-də render edir. Scroll irəliləyişi işarəni fırladır, kameranı
-siferblata yaxınlaşdırır, detalları sırayla vurğulayır və sonda kolleksiyaya
-keçid açır. Yuxarı sürüşdürmə animasiyanı geri oynadır.
-
-Generik kub/kürə/telefon placeholder obyekti istifadə edilmir.
-
-Mobil (<1024px) və `prefers-reduced-motion` halında three.js ümumiyyətlə
-yüklənmir — yüngül 2D variant göstərilir.
-
-Lisenziyalı hazır model varsa: `public/models/watch.glb` qoyub `.env`-də
-`NEXT_PUBLIC_WATCH_MODEL_URL="/models/watch.glb"` yazın — kod dəyişmədən
-həmin modelə keçir.
-
-## 6. Memarlıq
-
-```
-src/
-  app/
-    (site)/            mağaza qabığı (header + footer + səbət çekmecəsi)
-      page.tsx         ana səhifə
-      shop/            kataloq (filtr, sıralama, səhifələmə)
-      product/[slug]/  məhsul detalı
-      collections/     kolleksiyalar
-      brands/          brendlər
-      cart/ checkout/  səbət və sifariş
-      wishlist/        seçilmişlər
-      about/ contact/ shipping/ returns/ privacy/ terms/
-    admin/
-      login/           giriş (panel qabığından kənarda)
-      (panel)/         icmal, məhsul, sifariş, müştəri, endirim, banner,
-                       rəy, səhifə, istifadəçi
-    layout.tsx         yalnız <html>/<body> + şriftlər + metadata
-    sitemap.ts robots.ts icon.svg
-  components/          brand, layout, home, product, shop, cart, checkout,
-                       wishlist, content, admin, watch, ui
-  lib/
-    config.ts          mühit dəyişənləri → tipli konfiqurasiya
-    prisma.ts          Prisma singleton + safeRead
-    queries.ts         mağaza oxuma sorğuları
-    money.ts           qəpik ↔ AZN, formatlaşdırma
-    validators.ts      bütün Zod sxemləri
-    auth.ts            server sessiyası (cookies)
-    session.ts         JWT imzalama (edge-uyğun, middleware üçün)
-    rbac.ts            rol → icazə cədvəli (klient-uyğun)
-    password.ts        bcrypt (yalnız Node)
-    i18n/              UI mətnləri
-  server/
-    actions/           storefront.ts, admin.ts, auth.ts
-    queries/admin.ts   admin oxuma sorğuları
-  store/               Zustand: cart, wishlist, son baxılanlar
-  middleware.ts        /admin qorunması
-prisma/
-  schema.prisma  seed.ts
-```
-
-### Pul
-
-Bütün məbləğlər **qəpik (Int)** kimi saxlanılır — float yuvarlaqlaşma xətası
-yoxdur. `src/lib/money.ts` çevirmə və formatlaşdırmanı idarə edir.
-
-### Məlumat axını
-
-`lib/queries.ts` (mağaza) və `server/queries/admin.ts` (admin) — oxuma;
-`server/actions/*` — yazma. Komponentlər birbaşa Prisma çağırmır.
-
-Mağaza oxumaları `safeRead()` ilə sarınıb: baza əlçatan olmasa səhifə çökmür,
-boş state göstərir. Admin sorğuları sarınmayıb — admin xətanı görməlidir.
-
----
-
-## 7. Təhlükəsizlik
-
-- **Qiymət və ehtiyat serverdə yoxlanılır.** `createOrder` klientdən gələn
-  qiymətə etibar etmir: məhsulları bazadan oxuyur, qiyməti və ehtiyatı yenidən
-  hesablayır, endirim kodunu serverdə yoxlayır, ehtiyatı tranzaksiya içində
-  şərti (`stock >= quantity`) azaldır — eyni anda iki sifariş gəlsə ikincisi rədd
-  olunur.
-- **Saxta ödəniş axını yoxdur.** `NEXT_PUBLIC_ENABLE_CARD` standart olaraq
-  `false`-dur; `CARD_ONLINE` seçimi həm klientdə, həm serverdə rədd edilir.
-  Heç bir sifariş real provayder olmadan "ödənilib" statusu almır.
-- **Admin**: JWT httpOnly cookie (8 saat), `middleware.ts` route səviyyəsində,
-  hər server action-da `requirePermission()` ilə ikinci yoxlama.
-- **RBAC fail-closed**: `src/lib/rbac.ts`-də sadalanmayan hər şey qadağandır.
-  Rollar: Super admin (hamısı), Admin (məhsul/sifariş/məzmun), Redaktor
-  (məhsul/məzmun, silmə yoxdur), Baxış (yalnız oxuma).
-- Şifrələr bcrypt (12 raund) ilə hash-lənir; giriş xətası mövcud e-poçtları
-  sızdırmır.
-- Sifariş təsdiq səhifəsi yalnız sifariş nömrəsini göstərir — nömrə təxmin
-  edilsə belə müştəri məlumatı açılmır.
-- `/admin`, `/checkout`, `/cart`, `/wishlist` `robots.txt`-də bağlıdır.
-
----
-
-## 8. Çoxdillilik
-
-Bütün UI mətni `src/lib/i18n/az.ts` lüğətindədir; komponentlər `t.*` ilə oxuyur.
-
-İngilis/rus əlavə etmək üçün:
-
-1. `src/lib/i18n/en.ts` yaradın: `export const en = { ... } satisfies Dictionary`
-2. `src/lib/i18n/index.ts` → `dictionaries` obyektinə əlavə edin
-3. `app/` qovluğunu `app/[locale]/` altına köçürüb `getDictionary(locale)` çağırın
-
-Komponentlərə toxunmaq lazım deyil. API cavabları yoxdur — bütün mətn frontend
-tərəfdədir.
-
----
-
-## 9. Şəkil yükləmə və deployment
-
-Admin paneldən yüklənən şəkillər `public/uploads/` qovluğuna yazılır. Bu,
-**daimi diski olan** hostinqdə işləyir (VPS, Docker, Railway, Render).
-
-**Vercel kimi serverless platformalarda disk yazıla bilmir.** Orada
-`uploadProductImage` (`src/server/actions/admin.ts`) funksiyasını S3 /
-Cloudinary / UploadThing kimi obyekt saxlayıcısına yönləndirin — qalan kod
-dəyişmir, çünki məhsul şəkli sadəcə URL kimi saxlanılır (admin formasında
-"şəkil linki" sahəsi onsuz da var).
-
-Production:
-
-```bash
-npm run build
-```
-
-```bash
+npx prisma migrate resolve --applied 20261204070441_init
 npx prisma migrate deploy
 ```
 
-```bash
-npm start
-```
+### Supabase: Row Level Security
 
-`.env` dəyərlərini hostinqin mühit dəyişənləri bölməsinə köçürün —
-`.env` git-ə düşmür.
+Tətbiq bazaya yalnız Prisma ilə (server tərəfdən) qoşulur. `20261204120000_enable_rls`
+miqrasiyası bütün cədvəllərdə RLS-i aktivləşdirir (siyasət yoxdur, ona görə anon
+açarla heç nə oxunmur). **Yeni cədvəl əlavə edəndə onun miqrasiyasına da
+`ENABLE ROW LEVEL SECURITY` yazın.**
 
 ---
 
-## 10. Məlum məhdudiyyətlər
+## 7. Fayl saxlama
 
-- **Real məhsul fotoşəkilləri və inventar daxil deyil.** Şəkli olmayan məhsullar
-  neytral vektor illüstrasiya ilə göstərilir (fotoşəkil kimi təqdim edilmir).
-  Kataloqdakı brend/model adları və qiymətlər nümunədir — real deyil.
-- **Hero fotoşəkli daxil deyil** — `NEXT_PUBLIC_HERO_IMAGE_URL` və ya admin
-  banneri ilə öz şəklinizi qoyun (bax: bölmə 4).
-- Kinematik bölmədəki 3D işarə kodla qurulur; istəsəniz lisenziyalı `.glb`
-  model qoşa bilərsiniz (bax: bölmə 5).
-- Kart ödənişi inteqrasiya edilməyib (bilərəkdən — bax: bölmə 7).
-- `npm audit`: production asılılıqlarında zəiflik yoxdur. `eslint` zəncirindəki
-  bəzi dev asılılıqlarında məlum xəbərdarlıqlar var — yalnız build alətidir,
-  işləyən sayta təsir etmir.
+`SUPABASE_SECRET_KEY` təyin edilibsə Supabase Storage istifadə olunur. Bucket-lər
+ilk yükləmədə avtomatik yaradılır:
+
+- `products` — **publik**: məhsul, brend, banner şəkilləri;
+- `id-documents` — **gizli**: vəsiqə şəkilləri.
+
+Açar yoxdursa (yalnız lokal development) fayllar `public/uploads` və
+`.data/private` qovluqlarına yazılır. Vercel-də açarsız fayl yükləmək mümkün deyil.
+
+Vəsiqə şəkli yalnız `/api/documents/{sorğu}/{front|back}` üzərindən, icazəli
+adminə və sorğunun öz satıcısına verilir; hər baxış sorğu tarixçəsinə yazılır.
+
+---
+
+## 8. Deployment (Vercel + Supabase)
+
+1. Supabase layihəsi yaradın; `DATABASE_URL`, `DIRECT_URL`, layihə URL-i və secret
+   açarı götürün.
+2. Production bağlantısı ilə lokaldan: `npx prisma migrate deploy`, sonra
+   `npm run db:seed` (bir dəfə).
+3. RLS-i yoxlayın (bölmə 6).
+4. Vercel-də repo-nu import edin, bölmə 5-dəki dəyişənləri əlavə edin. Build əmri
+   `npm run build` (içində `prisma generate` var). Funksiya regionunu bazaya yaxın
+   seçin.
+5. Domeni qoşub `NEXT_PUBLIC_SITE_URL`-i real ünvana dəyişin və yenidən deploy edin.
+6. Real telefonla tam yoxlama edin: satıcı linki → qeydiyyat → vəsiqə şəkilləri ilə
+   sorğu → satıcı panelində görünməsi → status dəyişməsi.
+
+Build zamanı şriftlər Google Fonts-dan yüklənir, ona görə internet lazımdır.
+
+Başlamazdan əvvəl məxfilik və istifadə şərtləri səhifələrindəki `[...]` sahələri
+doldurun və mətni **hüquqşünasa yoxlatdırın** — sayt şəxsiyyət vəsiqəsi və üçüncü
+şəxslərin nömrələrini toplayır.
+
+---
+
+## 9. Təhlükəsizlik
+
+- Üç ayrı sessiya: admin (8 saat), satıcı (12 saat), müştəri (30 gün).
+- Şifrə dəyişəndə həmin hesabın köhnə sessiyaları etibarsız olur.
+- 5 səhv şifrədən sonra hesab 15 dəqiqə kilidlənir.
+- Satıcı başqa satıcının, müştəri başqa müştərinin sorğusunu görə bilmir.
+- Şifrələr bcrypt ilə saxlanılır.
+
+---
+
+## 10. Hələ olmayanlar
+
+- SMS ilə telefon təsdiqi və şifrə bərpası (şifrəni admin yeniləyir).
+- Yeni sorğu və vaxtı çatan zəng barədə bildiriş (panelə daxil olmaq lazımdır).
+- Vəsiqə şəkillərinin və şəxsi məlumatın saxlama müddəti üzrə avtomatik silinməsi.
+- Müştərinin göndərdiyi sorğunu özü dəyişməsi və ya ləğv etməsi.
+- Admin əməliyyatlarının (hesab dəyişikliyi, CSV ixracı) ayrıca jurnalı.
+- Toplu endirim.
+- Avtomatik testlər.
+
+---
+
+## Skriptlər
+
+| Əmr | Nə edir |
+| --- | --- |
+| `npm run dev` | Development serveri |
+| `npm run build` | `prisma generate` + production build |
+| `npm start` | Production serveri |
+| `npm run typecheck` | TypeScript yoxlaması |
+| `npm run db:migrate` | Yeni miqrasiya (yalnız development) |
+| `npm run db:seed` | İlk admin və səhifə qaralamaları |
+| `npm run db:studio` | Prisma Studio |
+
+Mətnlər [src/lib/i18n](src/lib/i18n) qovluğunda və komponentlərin daxilindədir;
+hazırda yalnız Azərbaycan dili var.

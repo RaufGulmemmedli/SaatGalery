@@ -44,7 +44,6 @@ export function ProductImage({
         dialColor={dialColor}
         caseMaterial={caseMaterial}
         seed={seed}
-        uid={`pi-${seed}-${alt.length}`}
         className="max-h-full"
       />
     </div>

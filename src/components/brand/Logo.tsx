@@ -139,11 +139,11 @@ export function Logo({ variant = "full", className, size = 28, withTagline = fal
   }
 
   return (
-    <span className={cn("inline-flex items-center gap-3 text-current", className)}>
+    <span className={cn("inline-flex items-center gap-2 text-current sm:gap-3", className)}>
       <WatchMark size={size} className="shrink-0 text-gold-deep" />
-      <span className="flex flex-col leading-none">
+      <span className="flex flex-col whitespace-nowrap leading-none">
         <span
-          className="font-display font-light uppercase leading-none tracking-[0.26em]"
+          className="font-display font-light uppercase leading-none tracking-[0.18em] sm:tracking-[0.26em]"
           style={{ fontSize: size * 0.56 }}
         >
           Saat Gallery

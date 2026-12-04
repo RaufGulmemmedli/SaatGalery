@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 type Variant = "primary" | "outline" | "ghost" | "gold" | "danger";
 type Size = "sm" | "md" | "lg";
 
+// Hündürlük `min-h` ilədir: 375px ekranda uzun Azərbaycan mətni iki sətrə keçə bilsin.
 const base =
-  "inline-flex items-center justify-center gap-2 font-sans uppercase tracking-[0.18em] " +
+  "inline-flex items-center justify-center gap-2 text-center font-sans uppercase leading-snug tracking-[0.18em] " +
   "transition-all duration-500 disabled:pointer-events-none disabled:opacity-40 " +
   "[transition-timing-function:var(--ease-lux)] select-none";
 
@@ -20,9 +21,9 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[10px]",
-  md: "h-11 px-7 text-[11px]",
-  lg: "h-14 px-10 text-[12px]",
+  sm: "min-h-9 px-4 py-2 text-[10px]",
+  md: "min-h-11 px-5 py-2.5 text-[11px] sm:px-7",
+  lg: "min-h-14 px-6 py-3 text-[12px] sm:px-10",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {

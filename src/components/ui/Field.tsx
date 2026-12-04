@@ -1,8 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+// Mobildə 16px: iOS fokuslananda səhifəni avtomatik böyütməsin.
 const controlBase =
-  "w-full border border-line bg-transparent px-4 py-3 font-sans text-sm text-ink " +
+  "w-full min-w-0 border border-line bg-cream px-4 py-3 font-sans text-base text-ink sm:text-sm " +
   "placeholder:text-muted/70 transition-colors duration-300 " +
   "focus:border-gold focus:outline-none disabled:opacity-50";
 
@@ -26,7 +27,7 @@ export function Label({
         {children}
         {required && <span className="ml-1 text-gold-deep">*</span>}
       </span>
-      {hint && <span className="text-[10px] normal-case tracking-normal text-muted/60">{hint}</span>}
+      {hint && <span className="text-[11px] normal-case tracking-normal text-muted">{hint}</span>}
     </label>
   );
 }
@@ -34,7 +35,7 @@ export function Label({
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="mt-1.5 font-sans text-[11px] text-red-600">
+    <p role="alert" className="mt-1.5 font-sans text-xs text-red-700">
       {children}
     </p>
   );
@@ -98,20 +99,31 @@ export function Textarea({
   );
 }
 
+/** `appearance-none` oxu gizlədir — siyahı olduğu bilinsin deyə ox fon kimi çəkilir. */
+const SELECT_CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6960' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
+
 export function Select({
   className,
   invalid,
   children,
+  style,
   ...props
 }: ComponentProps<"select"> & { invalid?: boolean }) {
   return (
     <select
       className={cn(
         controlBase,
-        "appearance-none bg-sand pr-10",
+        "appearance-none pr-10",
         invalid && "border-red-500/60",
         className,
       )}
+      style={{
+        backgroundImage: SELECT_CHEVRON,
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "right 0.75rem center",
+        backgroundSize: "1rem",
+        ...style,
+      }}
       aria-invalid={invalid || undefined}
       {...props}
     >
@@ -134,7 +146,8 @@ export function Checkbox({
       <input
         id={id}
         type="checkbox"
-        className="size-4 shrink-0 appearance-none border border-line-strong bg-transparent transition-colors checked:border-gold checked:bg-gold focus-visible:outline-gold"
+        // Doğma checkbox: seçiləndə "quş" işarəsi aydın görünür.
+        className="size-5 shrink-0 cursor-pointer accent-gold-deep"
         {...props}
       />
       <span className="leading-snug">{label}</span>

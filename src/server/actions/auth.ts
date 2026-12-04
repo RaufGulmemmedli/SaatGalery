@@ -2,56 +2,77 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { verifyPassword } from "@/lib/password";
-import { clearSessionCookie, setSessionCookie } from "@/lib/auth";
+import { clearSessionCookie, passwordVersion, setSessionCookie } from "@/lib/auth";
+import {
+  burnPasswordCheck,
+  checkPassword,
+  LOCK_HINT,
+  takeIpAttempt,
+  TOO_MANY_MESSAGE,
+} from "@/lib/login-guard";
 import { adminLoginSchema } from "@/lib/validators";
 import { t } from "@/lib/i18n";
 
-export type LoginState = { error?: string };
+/** `email` — səhv cəhddən sonra sahə boşalmasın deyə geri qaytarılır */
+export type LoginState = { error?: string; email?: string };
+
+/** Yalnız admin panelinin daxili ünvanlarına yönləndirməyə icazə verilir */
+function safeAdminPath(raw: FormDataEntryValue | null): string {
+  if (typeof raw !== "string") return "/admin";
+  if (!/^\/admin(?:[/?]|$)/.test(raw)) return "/admin";
+  if (raw.includes("\\") || raw.startsWith("/admin/login")) return "/admin";
+  return raw;
+}
 
 export async function adminLogin(
   _prev: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
+  const rawEmail = formData.get("email");
+  const typedEmail = typeof rawEmail === "string" ? rawEmail.trim() : "";
+
   const parsed = adminLoginSchema.safeParse({
-    email: formData.get("email"),
+    email: typedEmail,
     password: formData.get("password"),
   });
-
-  if (!parsed.success) return { error: t.admin.invalidCredentials };
+  if (!parsed.success) return { error: t.admin.invalidCredentials, email: typedEmail };
 
   const email = parsed.data.email.toLowerCase();
+  const nextPath = safeAdminPath(formData.get("next"));
+  const fail = (error: string): LoginState => ({ error, email: typedEmail });
 
-  let nextPath = "/admin";
-  const raw = formData.get("next");
-  if (typeof raw === "string" && raw.startsWith("/admin") && !raw.startsWith("//")) {
-    nextPath = raw;
-  }
+  const invalid = `${t.admin.invalidCredentials} ${LOCK_HINT}`;
 
   try {
+    const release = await takeIpAttempt("login:admin");
+    if (!release) return fail(TOO_MANY_MESSAGE);
+
     const user = await prisma.adminUser.findUnique({ where: { email } });
 
     // Hesab yoxdursa da eyni mesaj qaytarılır — mövcud e-poçtları sızdırmır.
-    if (!user) return { error: t.admin.invalidCredentials };
-    if (!user.isActive) return { error: t.admin.inactiveAccount };
+    if (!user) {
+      await burnPasswordCheck(parsed.data.password);
+      return fail(invalid);
+    }
 
-    const valid = await verifyPassword(parsed.data.password, user.passwordHash);
-    if (!valid) return { error: t.admin.invalidCredentials };
-
-    await prisma.adminUser.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() },
-    });
+    const check = await checkPassword(user, parsed.data.password, (patch) =>
+      prisma.adminUser.update({ where: { id: user.id }, data: patch }),
+    );
+    if (check !== "ok") return fail(invalid);
+    release();
+    // Deaktivlik yalnız düzgün şifrədən sonra bildirilir
+    if (!user.isActive) return fail(t.admin.inactiveAccount);
 
     await setSessionCookie({
       id: user.id,
       email: user.email,
       fullName: user.fullName,
       role: user.role,
+      pv: passwordVersion(user.passwordHash),
     });
   } catch (error) {
     console.error("[admin/login]", error);
-    return { error: t.errors.dbUnavailable };
+    return fail("Hazırda daxil olmaq mümkün deyil. Bir az sonra yenidən cəhd edin.");
   }
 
   redirect(nextPath);

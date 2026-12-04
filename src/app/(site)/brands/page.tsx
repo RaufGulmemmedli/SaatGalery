@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { DemoBadge, EmptyState, PageHeader } from "@/components/ui/Primitives";
+import { ArrowUpRight, Watch } from "lucide-react";
+import { EmptyState, PageHeader } from "@/components/ui/Primitives";
+import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { getBrandsWithCounts } from "@/lib/queries";
@@ -22,16 +23,25 @@ export default async function BrandsPage() {
     <>
       <PageHeader eyebrow={t.brand.tagline} title={t.brands.title} sub={t.brands.subtitle} />
 
-      <Container className="py-14 sm:py-20">
+      <Container className="py-12 sm:py-20">
         {brands.length === 0 ? (
-          <EmptyState title={t.brands.empty} />
+          <EmptyState
+            title={t.brands.empty}
+            body="Brendlər tezliklə burada görünəcək."
+            icon={<Watch size={30} strokeWidth={1} />}
+            action={
+              <ButtonLink href="/" variant="outline">
+                {t.nav.home}
+              </ButtonLink>
+            }
+          />
         ) : (
-          <RevealGroup className="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <RevealGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {brands.map((b) => (
               <RevealItem key={b.id}>
                 <Link
                   href={`/brands/${b.slug}`}
-                  className="group flex h-full flex-col gap-4 bg-ivory p-8 transition-colors duration-500 hover:bg-sand"
+                  className="group flex h-full flex-col gap-4 border border-line bg-ivory p-6 transition-colors duration-500 hover:bg-sand sm:p-8"
                 >
                   <div className="flex items-start justify-between gap-4">
                     {b.logoUrl ? (
@@ -43,7 +53,7 @@ export default async function BrandsPage() {
                         className="h-9 w-auto object-contain opacity-80 transition-opacity group-hover:opacity-100"
                       />
                     ) : (
-                      <h2 className="font-display text-2xl font-light text-ink transition-colors group-hover:text-gold-deep">
+                      <h2 className="min-w-0 break-words font-display text-2xl font-light text-ink transition-colors group-hover:text-gold-deep">
                         {b.name}
                       </h2>
                     )}
@@ -62,12 +72,9 @@ export default async function BrandsPage() {
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-center gap-3 pt-4">
-                    <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
-                      {t.brands.products(b._count.products)}
-                    </span>
-                    {b.isDemo && <DemoBadge />}
-                  </div>
+                  <p className="mt-auto pt-4 font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
+                    {t.brands.products(b._count.products)}
+                  </p>
                 </Link>
               </RevealItem>
             ))}

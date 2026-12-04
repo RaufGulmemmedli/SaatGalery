@@ -4,11 +4,11 @@ import { AdminCard, Notice } from "@/components/admin/AdminUI";
 import { SitePageForm } from "@/components/admin/SitePageForm";
 import { Badge } from "@/components/ui/Primitives";
 import { listSitePages } from "@/server/queries/admin";
-import { getSession, can } from "@/lib/auth";
 import { DEFAULT_PAGES, SITE_PAGE_SLUGS } from "@/lib/content/defaults";
 import type { RawSearchParams } from "@/lib/searchParams";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { adminPageAccess } from "../products/_lib/guard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.admin.sitePages.title };
@@ -18,17 +18,12 @@ export default async function AdminSitePagesPage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
+  const { allowed } = await adminPageAccess("content.write");
+  if (!allowed) return <Notice tone="error">{t.admin.noPermission}</Notice>;
+
   const raw = await searchParams;
-  const [stored, user] = await Promise.all([listSitePages(), getSession()]);
-
-  if (!can(user?.role, "content.write")) {
-    return <Notice tone="error">{t.admin.noPermission}</Notice>;
-  }
-
-  const active =
-    typeof raw.slug === "string" && SITE_PAGE_SLUGS.includes(raw.slug as never)
-      ? (raw.slug as (typeof SITE_PAGE_SLUGS)[number])
-      : SITE_PAGE_SLUGS[0];
+  const stored = await listSitePages();
+  const active = SITE_PAGE_SLUGS.find((slug) => slug === raw.slug) ?? SITE_PAGE_SLUGS[0];
 
   const current = stored.find((p) => p.slug === active);
   const fallback = DEFAULT_PAGES[active];
@@ -46,15 +41,16 @@ export default async function AdminSitePagesPage({
             <Link
               key={slug}
               href={`/admin/pages?slug=${slug}`}
+              aria-current={active === slug ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2 border px-3.5 py-1.5 font-sans text-[10px] uppercase tracking-[0.14em] transition-colors",
+                "flex items-center gap-2 border px-3.5 py-2 font-sans text-[10px] uppercase tracking-[0.14em] transition-colors",
                 active === slug
                   ? "border-gold text-gold-deep"
                   : "border-line text-muted hover:border-line-strong hover:text-ink",
               )}
             >
               {DEFAULT_PAGES[slug].title}
-              {(!row || row.isDraft) && <Badge tone="demo">Qaralama</Badge>}
+              {(!row || row.isDraft) && <Badge tone="muted">Qaralama</Badge>}
             </Link>
           );
         })}

@@ -8,7 +8,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/admin/", "/checkout", "/cart", "/wishlist"],
+        // /s/ qəsdən bağlanmır: satıcı linki sosial şəbəkədə önizləmə göstərməlidir.
+        disallow: [
+          "/admin",
+          "/seller",
+          "/account",
+          "/login",
+          "/register",
+          "/checkout",
+          "/cart",
+          "/wishlist",
+        ],
       },
     ],
     sitemap: `${base}/sitemap.xml`,

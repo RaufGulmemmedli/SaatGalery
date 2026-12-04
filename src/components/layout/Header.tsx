@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Logo } from "@/components/brand/Logo";
 import { useCart, cartCount } from "@/store/cart";
@@ -18,6 +18,19 @@ const NAV = [
   { href: "/about", label: t.nav.about },
   { href: "/contact", label: t.nav.contact },
 ];
+
+const ACCOUNT_LABEL = "Hesabım";
+
+const MOBILE_NAV = [
+  ...NAV.slice(0, 3),
+  { href: "/#nece-isleyir", label: "Necə işləyir?" },
+  ...NAV.slice(3),
+  { href: "/wishlist", label: t.nav.wishlist },
+  { href: "/account", label: ACCOUNT_LABEL },
+];
+
+const ICON_BUTTON =
+  "relative size-9 shrink-0 items-center justify-center text-ink transition-colors hover:text-gold-deep";
 
 export function Header() {
   const pathname = usePathname();
@@ -49,9 +62,17 @@ export function Header() {
   }, [pathname]);
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
+    if (!menuOpen) return;
+    document.body.style.overflow = "hidden";
+
+    // Ekran genişlənəndə menyu CSS ilə gizlənir — sürüşdürmə kilidli qalmasın.
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => wide.matches && setMenuOpen(false);
+    wide.addEventListener("change", onChange);
+
     return () => {
       document.body.style.overflow = "";
+      wide.removeEventListener("change", onChange);
     };
   }, [menuOpen]);
 
@@ -82,9 +103,21 @@ export function Header() {
 
   const navLinkClass = (href: string) =>
     cn(
-      "link-underline font-sans text-[11px] uppercase tracking-[0.2em] transition-colors",
+      "link-underline whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.18em] transition-colors",
       pathname.startsWith(href) ? "text-gold-deep" : "text-ink hover:text-gold-deep",
     );
+
+  const searchButton = (className: string) => (
+    <button
+      type="button"
+      onClick={() => setSearchOpen((v) => !v)}
+      className={cn(ICON_BUTTON, className)}
+      aria-label={t.nav.search}
+      aria-expanded={searchOpen}
+    >
+      <Search size={19} strokeWidth={1.4} />
+    </button>
+  );
 
   return (
     <>
@@ -110,20 +143,21 @@ export function Header() {
               scrolled ? "h-16 sm:h-[68px]" : "h-20 sm:h-24",
             )}
           >
-            {/* sol: mobil menyu + desktop naviqasiya */}
-            <div className="flex flex-1 items-center gap-8">
+            {/* sol: mobil menyu + axtarış / desktop naviqasiya */}
+            <div className="-ml-2 flex flex-1 items-center lg:ml-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="p-1 text-ink transition-colors hover:text-gold-deep lg:hidden"
+                className={cn(ICON_BUTTON, "flex lg:hidden")}
                 aria-label={t.nav.openMenu}
                 aria-expanded={menuOpen}
               >
-                <Menu size={20} strokeWidth={1.3} />
+                <Menu size={21} strokeWidth={1.4} />
               </button>
+              {searchButton("flex lg:hidden")}
 
               <nav className="hidden lg:block" aria-label="Əsas menyu">
-                <ul className="flex items-center gap-8">
+                <ul className="flex items-center gap-5 xl:gap-8">
                   {NAV.slice(0, 3).map((item) => (
                     <li key={item.href}>
                       <Link href={item.href} className={navLinkClass(item.href)}>
@@ -141,18 +175,14 @@ export function Header() {
               aria-label={t.brand.name}
               className="shrink-0 text-ink transition-opacity hover:opacity-70"
             >
-              <Logo size={22} className="sm:hidden" />
-              <Logo
-                size={scrolled ? 25 : 30}
-                withTagline={!scrolled}
-                className="hidden sm:inline-flex"
-              />
+              <Logo size={21} className="sm:hidden" />
+              <Logo size={25} className="hidden sm:inline-flex" />
             </Link>
 
-            {/* sağ: axtarış, seçilmişlər, səbət */}
-            <div className="flex flex-1 items-center justify-end gap-5 sm:gap-6">
-              <nav className="hidden lg:block" aria-label="Əlavə menyu">
-                <ul className="flex items-center gap-8">
+            {/* sağ: axtarış, seçilmişlər, hesab, səbət */}
+            <div className="-mr-2 flex flex-1 items-center justify-end lg:gap-1">
+              <nav className="mr-3 hidden lg:block" aria-label="Əlavə menyu">
+                <ul className="flex items-center gap-5 xl:gap-8">
                   {NAV.slice(3).map((item) => (
                     <li key={item.href}>
                       <Link href={item.href} className={navLinkClass(item.href)}>
@@ -163,32 +193,34 @@ export function Header() {
                 </ul>
               </nav>
 
-              <button
-                type="button"
-                onClick={() => setSearchOpen((v) => !v)}
-                className="p-1 text-ink transition-colors hover:text-gold-deep"
-                aria-label={t.nav.search}
-                aria-expanded={searchOpen}
-              >
-                <Search size={18} strokeWidth={1.3} />
-              </button>
+              {searchButton("hidden lg:flex")}
 
               <Link
                 href="/wishlist"
-                className="relative hidden p-1 text-ink transition-colors hover:text-gold-deep sm:block"
+                className={cn(ICON_BUTTON, "hidden sm:flex")}
                 aria-label={t.nav.wishlist}
               >
-                <Heart size={18} strokeWidth={1.3} />
+                <Heart size={19} strokeWidth={1.4} />
                 {wishCount > 0 && <CountDot value={wishCount} />}
+              </Link>
+
+              <Link
+                href="/account"
+                prefetch={false}
+                className={cn(ICON_BUTTON, "flex")}
+                aria-label={ACCOUNT_LABEL}
+                title={ACCOUNT_LABEL}
+              >
+                <UserRound size={19} strokeWidth={1.4} />
               </Link>
 
               <button
                 type="button"
                 onClick={openCart}
-                className="relative p-1 text-ink transition-colors hover:text-gold-deep"
+                className={cn(ICON_BUTTON, "flex")}
                 aria-label={`${t.nav.cart} (${count})`}
               >
-                <ShoppingBag size={18} strokeWidth={1.3} />
+                <ShoppingBag size={19} strokeWidth={1.4} />
                 {count > 0 && <CountDot value={count} />}
               </button>
             </div>
@@ -205,22 +237,23 @@ export function Header() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden border-t border-line bg-cream"
             >
-              <form onSubmit={submitSearch} className="container-lux flex items-center gap-4 py-5">
+              <form onSubmit={submitSearch} className="container-lux flex items-center gap-4 py-4">
                 <Search size={18} strokeWidth={1.3} className="shrink-0 text-gold-deep" />
                 <input
                   ref={searchRef}
                   type="search"
+                  enterKeyHint="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t.nav.searchPlaceholder}
                   aria-label={t.nav.search}
-                  className="w-full bg-transparent font-display text-lg font-light text-ink placeholder:text-muted focus:outline-none sm:text-2xl"
+                  className="w-full min-w-0 bg-transparent font-display text-lg font-light text-ink placeholder:text-muted focus:outline-none sm:text-2xl"
                 />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
                   aria-label={t.common.close}
-                  className="shrink-0 p-1 text-muted transition-colors hover:text-ink"
+                  className="shrink-0 p-2 text-muted transition-colors hover:text-ink"
                 >
                   <X size={18} strokeWidth={1.3} />
                 </button>
@@ -234,58 +267,51 @@ export function Header() {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            className="fixed inset-0 z-[95] bg-ivory lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menyu"
+            className="fixed inset-0 z-[95] overflow-y-auto overscroll-contain bg-ivory lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.25 }}
           >
             <div className="container-lux flex h-20 items-center justify-between">
-              <Logo size={22} />
+              <Logo size={21} />
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className="p-1 text-ink transition-colors hover:text-gold-deep"
+                className={cn(ICON_BUTTON, "-mr-2 flex")}
                 aria-label={t.nav.closeMenu}
               >
-                <X size={22} strokeWidth={1.3} />
+                <X size={22} strokeWidth={1.4} />
               </button>
             </div>
 
-            <nav className="container-lux mt-8" aria-label="Mobil menyu">
+            <nav className="container-lux pb-10 pt-2" aria-label="Mobil menyu">
               <ul className="flex flex-col">
-                {NAV.map((item, i) => (
+                {MOBILE_NAV.map((item, i) => (
                   <motion.li
                     key={item.href}
-                    initial={{ opacity: 0, y: 18 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.06 * i + 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ delay: 0.03 * i, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                     className="border-b border-line"
                   >
+                    {/* eyni səhifədəki lövbərdə pathname dəyişmir — menyu klikdə bağlanır */}
                     <Link
                       href={item.href}
-                      className="block py-5 font-display text-3xl font-light text-ink"
+                      prefetch={item.href === "/account" ? false : undefined}
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center justify-between py-4 font-display text-2xl font-light text-ink"
                     >
                       {item.label}
+                      {item.href === "/wishlist" && wishCount > 0 && (
+                        <span className="font-sans text-sm text-gold-deep">{wishCount}</span>
+                      )}
                     </Link>
                   </motion.li>
                 ))}
-                <motion.li
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4, duration: 0.5 }}
-                  className="border-b border-line"
-                >
-                  <Link
-                    href="/wishlist"
-                    className="flex items-center justify-between py-5 font-display text-3xl font-light text-ink"
-                  >
-                    {t.nav.wishlist}
-                    {wishCount > 0 && (
-                      <span className="font-sans text-sm text-gold-deep">{wishCount}</span>
-                    )}
-                  </Link>
-                </motion.li>
               </ul>
             </nav>
           </motion.div>
@@ -297,7 +323,7 @@ export function Header() {
 
 function CountDot({ value }: { value: number }) {
   return (
-    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-deep px-1 font-sans text-[9px] font-medium tabular-nums text-ivory">
+    <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-deep px-1 font-sans text-[9px] font-medium tabular-nums text-ivory">
       {value > 99 ? "99+" : value}
     </span>
   );

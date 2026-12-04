@@ -1,10 +1,11 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
  * Vektor saat təqdimatı.
  *
- * Bu, FOTOŞƏKİL DEYİL və real 3D model deyil — şəkil yüklənməyən məhsullar üçün
- * və kinematik showcase üçün neytral, markasız illüstrasiyadır.
+ * Bu, FOTOŞƏKİL DEYİL — şəkli yüklənməmiş məhsullar və boş vəziyyətlər üçün
+ * neytral, markasız illüstrasiyadır.
  * Real məhsul fotoşəkilləri admin paneldən yüklənən kimi bu komponent
  * avtomatik əvəzlənir (bax: components/product/ProductImage.tsx).
  */
@@ -80,12 +81,14 @@ export function WatchIllustration({
   showStrap = true,
   uid,
 }: Props) {
+  // Eyni səhifədə iki nüsxə olanda gradient id-ləri toqquşmasın
+  const autoId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const resolvedTone = tone ?? caseToneFor(caseMaterial);
   const metal = CASE_TONES[resolvedTone];
   const dial = dialColorToHex(dialColor);
   const isLightDial = ["#eceae5", "#c9ccd1", "#d8c2a0"].includes(dial);
   const ink = isLightDial ? "#1a1a1a" : "#efece6";
-  const id = uid ?? `w${seed}`;
+  const id = uid ?? `w${seed}-${autoId}`;
 
   // 10:09:35 ətrafında kiçik variasiya — kataloqda eynilik olmasın
   const hourDeg = -56 + ((seed * 7) % 9);

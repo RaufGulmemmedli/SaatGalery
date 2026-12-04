@@ -16,3 +16,6 @@ next-env.d.ts
 /public/uploads/*
 !/public/uploads/.gitkeep
 /prisma/*.db
+
+# lokal gizli fayllar (vesiqe sekilleri)
+.data/

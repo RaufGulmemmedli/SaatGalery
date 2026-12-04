@@ -34,7 +34,7 @@ export function Section({
     sand: "bg-sand",
   } as const;
   return (
-    <section id={id} className={cn("py-20 sm:py-24 lg:py-32", tones[tone], className)}>
+    <section id={id} className={cn("scroll-mt-16 py-14 sm:py-20 lg:py-28", tones[tone], className)}>
       {children}
     </section>
   );
@@ -60,7 +60,7 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        "mb-12 flex flex-col gap-6 sm:mb-16 lg:flex-row lg:items-end lg:justify-between",
+        "mb-9 flex flex-col gap-5 sm:mb-14 lg:flex-row lg:items-end lg:justify-between",
         align === "center" && "items-center text-center lg:flex-col lg:items-center",
         className,
       )}
@@ -82,7 +82,7 @@ export function SectionHeader({
       {href && (
         <Link
           href={href}
-          className="link-underline shrink-0 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep"
+          className="link-underline shrink-0 self-start font-sans lg:self-auto text-[11px] uppercase tracking-[0.22em] text-gold-deep"
         >
           {hrefLabel ?? t.common.viewAll}
         </Link>

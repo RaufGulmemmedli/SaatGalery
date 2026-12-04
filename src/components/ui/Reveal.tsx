@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * Scroll ilə açılan bölmə/element.
- * `prefers-reduced-motion` aktiv olduqda animasiya tamamilə söndürülür.
+ *
+ * `prefers-reduced-motion` aktiv olduqda animasiya müddəti sıfırlanır. Element
+ * ağacı serverdə və klientdə eyni qalır — əks halda hydration zamanı serverin
+ * `opacity: 0` stili silinmir və məzmun görünməz qalır.
  */
 
 const EASE_LUX = [0.22, 1, 0.36, 1] as const;
@@ -26,15 +29,13 @@ export function Reveal({
 }) {
   const reduced = useReducedMotion();
 
-  if (reduced) return <div className={className}>{children}</div>;
-
   return (
     <motion.div
       className={className}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once, margin: "-80px" }}
-      transition={{ duration: 0.9, delay, ease: EASE_LUX }}
+      viewport={{ once, margin: "-40px" }}
+      transition={reduced ? { duration: 0 } : { duration: 0.8, delay, ease: EASE_LUX }}
     >
       {children}
     </motion.div>
@@ -46,24 +47,29 @@ const staggerParent: Variants = {
   show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
 };
 
+const instantParent: Variants = { hidden: {}, show: {} };
+
 const staggerChild: Variants = {
   hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE_LUX } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE_LUX } },
+};
+
+const instantChild: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0, transition: { duration: 0 } },
 };
 
 /** Siyahı üçün pilləli açılış. Uşaq elementlər <RevealItem> ilə sarınır. */
 export function RevealGroup({ children, className }: { children: ReactNode; className?: string }) {
   const reduced = useReducedMotion();
 
-  if (reduced) return <div className={className}>{children}</div>;
-
   return (
     <motion.div
       className={className}
-      variants={staggerParent}
+      variants={reduced ? instantParent : staggerParent}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: "-60px" }}
+      viewport={{ once: true, margin: "-40px" }}
     >
       {children}
     </motion.div>
@@ -73,10 +79,8 @@ export function RevealGroup({ children, className }: { children: ReactNode; clas
 export function RevealItem({ children, className }: { children: ReactNode; className?: string }) {
   const reduced = useReducedMotion();
 
-  if (reduced) return <div className={className}>{children}</div>;
-
   return (
-    <motion.div className={className} variants={staggerChild}>
+    <motion.div className={className} variants={reduced ? instantChild : staggerChild}>
       {children}
     </motion.div>
   );
@@ -94,15 +98,13 @@ export function RevealLine({
 }) {
   const reduced = useReducedMotion();
 
-  if (reduced) return <span className={cn("block", className)}>{children}</span>;
-
   return (
     <span className="reveal-mask">
       <motion.span
         className={cn("block", className)}
         initial={{ y: "110%", opacity: 0 }}
         animate={{ y: "0%", opacity: 1 }}
-        transition={{ duration: 1.1, delay, ease: EASE_LUX }}
+        transition={reduced ? { duration: 0 } : { duration: 0.9, delay, ease: EASE_LUX }}
       >
         {children}
       </motion.span>

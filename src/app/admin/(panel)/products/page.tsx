@@ -1,33 +1,53 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { AdminCard, AdminTable, Notice, Td, Tr } from "@/components/admin/AdminUI";
-import { CsvImport, DeleteDemoButton } from "@/components/admin/ProductTools";
+import { AdminCard, Notice } from "@/components/admin/AdminUI";
+import { CsvImport, QuickDiscount } from "@/components/admin/ProductTools";
 import { Badge } from "@/components/ui/Primitives";
 import { ButtonLink } from "@/components/ui/Button";
 import { Pagination } from "@/components/shop/Pagination";
-import { listAdminProducts } from "@/server/queries/admin";
-import { getSession, can } from "@/lib/auth";
+import { listAdminProducts, PRODUCT_FILTERS, type ProductFilter } from "@/server/queries/admin";
+import { can } from "@/lib/auth";
+import { applyDiscount, DEFAULT_TERM, monthlyPlan } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { RawSearchParams } from "@/lib/searchParams";
 import { t } from "@/lib/i18n";
+import { adminPageAccess } from "./_lib/guard";
+import { isSafeImageUrl } from "./_lib/price";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.admin.products.title };
+
+const FILTER_LABELS: Record<ProductFilter, string> = {
+  all: "Hamısı",
+  discounted: "Endirimli",
+  hidden: "Passiv",
+  soldout: "Ehtiyatı bitən",
+};
 
 export default async function AdminProductsPage({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
-  const raw = await searchParams;
-  const user = await getSession();
-  const q = typeof raw.q === "string" ? raw.q : undefined;
-  const page = Number(raw.page) > 0 ? Number(raw.page) : 1;
+  const { user, allowed } = await adminPageAccess("product.read");
+  if (!allowed) return <Notice tone="error">{t.admin.noPermission}</Notice>;
 
-  const result = await listAdminProducts(q, page);
-  const canWrite = can(user?.role, "product.write");
-  const canDelete = can(user?.role, "product.delete");
+  const raw = await searchParams;
+  const q = typeof raw.q === "string" ? raw.q.slice(0, 120) : undefined;
+  const filter = PRODUCT_FILTERS.find((f) => f === raw.filter) ?? "all";
+
+  const result = await listAdminProducts(q, Number(raw.page) || 1, filter);
+  const canWrite = can(user.role, "product.write");
+
+  const filterHref = (value: ProductFilter) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (value !== "all") params.set("filter", value);
+    const query = params.toString();
+    return query ? `/admin/products?${query}` : "/admin/products";
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -44,77 +64,120 @@ export default async function AdminProductsPage({
         )}
       </header>
 
-      <form method="get" className="flex gap-3">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q ?? ""}
-          placeholder={t.nav.searchPlaceholder}
-          aria-label={t.nav.search}
-          className="w-full max-w-sm border border-line bg-transparent px-4 py-2.5 font-sans text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="border border-line px-5 font-sans text-[11px] uppercase tracking-[0.16em] text-ink transition-colors hover:border-gold hover:text-gold-deep"
-        >
-          {t.nav.search}
-        </button>
-      </form>
+      <div className="flex flex-col gap-3">
+        <form method="get" className="flex gap-2">
+          {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+          <input
+            type="search"
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder={t.nav.searchPlaceholder}
+            aria-label={t.nav.search}
+            className="w-full min-w-0 max-w-sm border border-line bg-transparent px-4 py-2.5 font-sans text-base text-ink placeholder:text-muted focus:border-gold focus:outline-none sm:text-sm"
+          />
+          <button
+            type="submit"
+            className="shrink-0 border border-line px-4 font-sans text-[11px] uppercase tracking-[0.16em] text-ink transition-colors hover:border-gold hover:text-gold-deep"
+          >
+            {t.nav.search}
+          </button>
+        </form>
+
+        <nav aria-label="Filtr" className="flex flex-wrap gap-2">
+          {PRODUCT_FILTERS.map((value) => (
+            <Link
+              key={value}
+              href={filterHref(value)}
+              aria-current={filter === value ? "page" : undefined}
+              className={cn(
+                "border px-3.5 py-2 font-sans text-[10px] uppercase tracking-[0.14em] transition-colors",
+                filter === value
+                  ? "border-gold text-gold-deep"
+                  : "border-line text-muted hover:border-line-strong hover:text-ink",
+              )}
+            >
+              {FILTER_LABELS[value]}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
       <AdminCard>
-        <AdminTable
-          head={[
-            "",
-            t.admin.products.model,
-            t.admin.products.brand,
-            t.admin.products.price,
-            t.admin.products.stock,
-            t.admin.products.flags,
-          ]}
-          empty={t.admin.products.empty}
-        >
-          {result.items.map((p) => (
-            <Tr key={p.id}>
-              <Td className="w-14">
-                <div className="relative h-14 w-11 overflow-hidden bg-sand">
-                  {p.images[0] ? (
-                    <Image src={p.images[0].url} alt={p.model} fill sizes="44px" className="object-cover" />
-                  ) : null}
-                </div>
-              </Td>
-              <Td>
-                {canWrite ? (
-                  <Link href={`/admin/products/${p.id}`} className="hover:text-gold-deep">
-                    {p.model}
-                  </Link>
-                ) : (
-                  p.model
-                )}
-                <span className="mt-0.5 block font-sans text-[10px] text-muted">/{p.slug}</span>
-              </Td>
-              <Td className="text-muted">
-                {p.brand.name}
-                {p.category && <span className="block text-[10px]">{p.category.name}</span>}
-              </Td>
-              <Td className="tabular-nums">{formatAzn(p.priceQepik)}</Td>
-              <Td className="tabular-nums">
-                {p.trackStock ? (
-                  <span className={p.stock <= 2 ? "text-amber-300" : undefined}>{p.stock}</span>
-                ) : (
-                  <span className="text-muted">∞</span>
-                )}
-              </Td>
-              <Td>
-                <span className="flex flex-wrap gap-1">
-                  {!p.isActive && <Badge tone="muted">Passiv</Badge>}
-                  {p.isDemo && <Badge tone="demo">{t.common.demo}</Badge>}
-                  {p.isNew && <Badge tone="gold">{t.product.badgeNew}</Badge>}
-                  {p.isBestseller && <Badge tone="ink">{t.product.badgeBestseller}</Badge>}
-                </span>
-              </Td>
-            </Tr>
-          ))}
-        </AdminTable>
+        {result.items.length === 0 ? (
+          <p className="py-10 text-center font-sans text-sm text-muted">
+            {q || filter !== "all" ? "Axtarışa uyğun məhsul tapılmadı." : t.admin.products.empty}
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {result.items.map((p) => {
+              const cash = applyDiscount(p.priceQepik, p.cashDiscountQepik);
+              const credit = applyDiscount(p.creditPriceQepik, p.creditDiscountQepik);
+              const image = p.images[0]?.url;
+              return (
+                <li key={p.id} className="flex gap-3 py-4 first:pt-0 last:pb-0 sm:gap-4">
+                  <div className="relative h-20 w-16 shrink-0 overflow-hidden bg-sand">
+                    {image && isSafeImageUrl(image) && (
+                      <Image src={image} alt={p.model} fill sizes="64px" className="object-cover" />
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="font-sans text-[11px] text-muted">
+                      {p.brand.name}
+                      {p.category && ` · ${p.category.name}`}
+                    </p>
+                    <p className="break-words font-sans text-sm text-ink">{p.model}</p>
+
+                    <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <PriceCell
+                        label="Nağd"
+                        final={cash}
+                        base={p.priceQepik}
+                        discount={p.cashDiscountQepik}
+                      />
+                      <PriceCell
+                        label="Kredit"
+                        final={credit}
+                        base={p.creditPriceQepik}
+                        discount={p.creditDiscountQepik}
+                        note={`${DEFAULT_TERM} ay × ${formatAzn(monthlyPlan(credit, DEFAULT_TERM).monthlyQepik)}`}
+                      />
+                    </dl>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "mr-1 font-sans text-[11px]",
+                          p.trackStock && p.stock <= 2 ? "text-amber-700" : "text-muted",
+                        )}
+                      >
+                        {p.trackStock ? `Ehtiyat: ${p.stock}` : "Ehtiyat izlənmir"}
+                      </span>
+                      {!p.isActive && <Badge tone="muted">Passiv</Badge>}
+                      {p.isNew && <Badge tone="gold">{t.product.badgeNew}</Badge>}
+                      {p.isBestseller && <Badge tone="ink">{t.product.badgeBestseller}</Badge>}
+                    </div>
+
+                    {canWrite && (
+                      <div className="mt-3 flex flex-wrap items-start gap-2">
+                        <ButtonLink href={`/admin/products/${p.id}`} variant="outline" size="sm">
+                          {t.common.edit}
+                        </ButtonLink>
+                        <QuickDiscount
+                          id={p.id}
+                          priceQepik={p.priceQepik}
+                          creditPriceQepik={p.creditPriceQepik}
+                          cashDiscountQepik={p.cashDiscountQepik}
+                          creditDiscountQepik={p.creditDiscountQepik}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         <Pagination
           page={result.page}
@@ -125,24 +188,40 @@ export default async function AdminProductsPage({
       </AdminCard>
 
       {canWrite && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <AdminCard title={t.admin.products.importTitle}>
-            <Notice>{t.admin.products.importHint}</Notice>
-            <div className="mt-4">
-              <CsvImport />
-            </div>
-          </AdminCard>
-
-          {canDelete && (
-            <AdminCard title={t.common.demo}>
-              <Notice tone="warn">{t.common.demoNotice}</Notice>
-              <div className="mt-4">
-                <DeleteDemoButton />
-              </div>
-            </AdminCard>
-          )}
-        </div>
+        <AdminCard title={t.admin.products.importTitle}>
+          <CsvImport />
+        </AdminCard>
       )}
+    </div>
+  );
+}
+
+function PriceCell({
+  label,
+  final,
+  base,
+  discount,
+  note,
+}: {
+  label: string;
+  final: number;
+  base: number;
+  discount: number;
+  note?: string;
+}) {
+  return (
+    <div className="font-sans">
+      <dt className="text-[10px] uppercase tracking-wider text-muted">{label}</dt>
+      <dd className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="text-sm text-ink">{formatAzn(final)}</span>
+        {discount > 0 && (
+          <>
+            <span className="text-[11px] text-muted line-through">{formatAzn(base)}</span>
+            <span className="text-[11px] text-emerald-700">−{formatAzn(discount)}</span>
+          </>
+        )}
+        {note && <span className="text-[11px] text-muted">{note}</span>}
+      </dd>
     </div>
   );
 }

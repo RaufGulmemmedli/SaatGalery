@@ -34,7 +34,7 @@ export function Pagination({
   const pages = pageWindow(page, totalPages);
 
   return (
-    <nav className="mt-16 flex items-center justify-center gap-1.5" aria-label={t.shop.page}>
+    <nav className="mt-16 flex flex-wrap items-center justify-center gap-1.5" aria-label={t.shop.page}>
       {page > 1 ? (
         <Link href={href(page - 1)} aria-label="Əvvəlki səhifə" className={itemClass(false)}>
           <ChevronLeft size={15} strokeWidth={1.4} />
@@ -77,7 +77,7 @@ export function Pagination({
 
 function itemClass(active: boolean) {
   return cn(
-    "inline-flex h-9 min-w-9 items-center justify-center border px-3 font-sans text-xs tabular-nums transition-colors duration-300",
+    "inline-flex h-10 min-w-10 items-center justify-center border px-2 font-sans text-xs tabular-nums transition-colors duration-300 sm:px-3",
     active
       ? "border-gold text-gold-deep"
       : "border-line text-ink hover:border-line-strong hover:text-gold-deep",

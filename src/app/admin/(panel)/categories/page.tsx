@@ -1,23 +1,25 @@
-import Link from "next/link";
-import { AdminCard, AdminTable, ConfirmSubmit, Td, Tr } from "@/components/admin/AdminUI";
+import { AdminCard, Notice } from "@/components/admin/AdminUI";
 import { EntityForm, type FieldDef } from "@/components/admin/EntityForm";
 import { Badge } from "@/components/ui/Primitives";
 import { listAdminCategories } from "@/server/queries/admin";
 import { deleteCategory, saveCategory } from "@/server/actions/admin";
-import { getSession, can } from "@/lib/auth";
+import { can } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import type { RawSearchParams } from "@/lib/searchParams";
 import { t } from "@/lib/i18n";
+import { adminPageAccess } from "../products/_lib/guard";
+import { EntityItem, EntityList } from "../brands/_components/EntityList";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.admin.categories.title };
 
 const FIELDS: FieldDef[] = [
-  { name: "name", label: t.admin.categories.name, type: "text", required: true },
+  { name: "name", label: t.admin.categories.name, type: "text", required: true, wide: true },
   { name: "slug", label: t.admin.products.slug, type: "text", hint: t.admin.products.slugHint },
-  { name: "imageUrl", label: t.admin.categories.imageUrl, type: "url" },
   { name: "sortOrder", label: t.admin.categories.sortOrder, type: "number" },
-  { name: "isActive", label: t.admin.products.isActive, type: "checkbox" },
+  { name: "imageUrl", label: "Şəkil", type: "image" },
   { name: "description", label: t.admin.categories.description, type: "textarea", wide: true },
+  { name: "isActive", label: t.admin.products.isActive, type: "checkbox" },
 ];
 
 export default async function AdminCategoriesPage({
@@ -25,12 +27,15 @@ export default async function AdminCategoriesPage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
+  const { user, allowed } = await adminPageAccess("content.read");
+  if (!allowed) return <Notice tone="error">{t.admin.noPermission}</Notice>;
+
   const raw = await searchParams;
   const editId = typeof raw.edit === "string" ? raw.edit : undefined;
 
-  const [categories, user] = await Promise.all([listAdminCategories(), getSession()]);
-  const canWrite = can(user?.role, "content.write");
-  const canDelete = can(user?.role, "content.delete");
+  const categories = await listAdminCategories();
+  const canWrite = can(user.role, "content.write");
+  const canDelete = can(user.role, "content.delete");
   const editing = editId ? categories.find((c) => c.id === editId) : undefined;
 
   return (
@@ -39,70 +44,49 @@ export default async function AdminCategoriesPage({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_1fr]">
         <AdminCard>
-          <AdminTable
-            head={[t.admin.categories.name, "Məhsul", "", ""]}
-            empty={t.admin.categories.empty}
-          >
+          <EntityList empty={t.admin.categories.empty}>
             {categories.map((c) => (
-              <Tr key={c.id}>
-                <Td>
-                  {c.name}
-                  <span className="mt-0.5 block font-sans text-[10px] text-muted">/{c.slug}</span>
-                </Td>
-                <Td className="tabular-nums">{c._count.products}</Td>
-                <Td>
-                  <span className="flex gap-1">
-                    {!c.isActive && <Badge tone="muted">Passiv</Badge>}
-                    {c.isDemo && <Badge tone="demo">{t.common.demo}</Badge>}
-                  </span>
-                </Td>
-                <Td className="text-right">
-                  <span className="flex items-center justify-end gap-3">
-                    {canWrite && (
-                      <Link
-                        href={`/admin/categories?edit=${c.id}`}
-                        className="font-sans text-[10px] uppercase tracking-wider text-muted hover:text-gold-deep"
-                      >
-                        {t.common.edit}
-                      </Link>
-                    )}
-                    {canDelete && c._count.products === 0 && (
-                      <form action={deleteCategory}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <ConfirmSubmit message={`${c.name} — ${t.admin.products.deleteConfirm}`}>
-                          {t.common.delete}
-                        </ConfirmSubmit>
-                      </form>
-                    )}
-                  </span>
-                </Td>
-              </Tr>
+              <EntityItem
+                key={c.id}
+                id={c.id}
+                image={c.imageUrl}
+                title={c.name}
+                sub={`${c._count.products} məhsul · /${c.slug}`}
+                badges={!c.isActive && <Badge tone="muted">Passiv</Badge>}
+                editHref={canWrite ? `/admin/categories?edit=${c.id}` : undefined}
+                deleteAction={canDelete && c._count.products === 0 ? deleteCategory : undefined}
+                confirmMessage={`“${c.name}” kateqoriyası silinsin?`}
+                note={canDelete && c._count.products > 0 ? t.admin.categories.hasProducts : undefined}
+              />
             ))}
-          </AdminTable>
+          </EntityList>
         </AdminCard>
 
         {canWrite && (
-          <AdminCard>
-            <EntityForm
-              action={saveCategory}
-              fields={FIELDS}
-              hiddenId={editing?.id}
-              resetHref="/admin/categories"
-              title={editing ? t.common.edit : t.admin.categories.new}
-              values={
-                editing
-                  ? {
-                      name: editing.name,
-                      slug: editing.slug,
-                      imageUrl: editing.imageUrl,
-                      sortOrder: editing.sortOrder,
-                      isActive: editing.isActive,
-                      description: editing.description,
-                    }
-                  : { isActive: true, sortOrder: 0 }
-              }
-            />
-          </AdminCard>
+          <div className={cn("self-start", editing && "order-first xl:order-none")}>
+            <AdminCard>
+              <EntityForm
+                key={editing?.id ?? "new"}
+                action={saveCategory}
+                fields={FIELDS}
+                hiddenId={editing?.id}
+                resetHref="/admin/categories"
+                title={editing ? t.common.edit : t.admin.categories.new}
+                values={
+                  editing
+                    ? {
+                        name: editing.name,
+                        slug: editing.slug,
+                        imageUrl: editing.imageUrl,
+                        sortOrder: editing.sortOrder,
+                        isActive: editing.isActive,
+                        description: editing.description,
+                      }
+                    : { isActive: true, sortOrder: 0 }
+                }
+              />
+            </AdminCard>
+          </div>
         )}
       </div>
     </div>

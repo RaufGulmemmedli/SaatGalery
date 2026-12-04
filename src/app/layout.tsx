@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
-  keywords: ["saat", "lüks saat", "watch", "Bakı", "Azərbaycan", "kolleksiya", "saat mağazası"],
+  keywords: ["saat", "lüks saat", "kreditlə saat", "watch", "Bakı", "Azərbaycan", "kolleksiya"],
   openGraph: {
     type: "website",
     locale: "az_AZ",
@@ -43,9 +43,10 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+// Sayt açıq temadadır — `dark` olsa doğma form elementləri tünd görünərdi.
 export const viewport: Viewport = {
-  themeColor: "#080808",
-  colorScheme: "dark",
+  themeColor: "#f7f5f0",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

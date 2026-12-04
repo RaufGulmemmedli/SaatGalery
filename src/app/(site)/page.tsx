@@ -1,22 +1,19 @@
 import { Hero } from "@/components/home/Hero";
-import { CinematicShowcase } from "@/components/home/CinematicShowcase";
 import {
+  CreditInfo,
+  EmptyCatalog,
+  Faq,
   FeaturedCollections,
-  LifestyleGallery,
-  NewsletterSection,
+  HowItWorks,
   ProductRail,
-  ReviewsSection,
   ShopByBrand,
-  WhyUs,
 } from "@/components/home/HomeSections";
 import {
-  getApprovedReviews,
   getBanners,
   getBestsellers,
   getBrandsWithCounts,
   getFeaturedCollections,
   getNewArrivals,
-  getShowcaseProducts,
 } from "@/lib/queries";
 import { t } from "@/lib/i18n";
 
@@ -24,36 +21,33 @@ import { t } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [banners, collections, bestsellers, showcase, brands, newArrivals, reviews] =
-    await Promise.all([
-      getBanners("HERO"),
-      getFeaturedCollections(4),
-      getBestsellers(8),
-      getShowcaseProducts(3),
-      getBrandsWithCounts(),
-      getNewArrivals(8),
-      getApprovedReviews(3),
-    ]);
+  const [banners, collections, bestsellers, brands, newArrivals] = await Promise.all([
+    getBanners("HERO"),
+    getFeaturedCollections(4),
+    getBestsellers(8),
+    getBrandsWithCounts(),
+    getNewArrivals(8),
+  ]);
+
+  const catalogEmpty = bestsellers.length === 0 && newArrivals.length === 0;
 
   return (
     <>
       <Hero banner={banners[0] ?? null} />
 
-      <FeaturedCollections collections={collections} />
+      <HowItWorks />
+
+      {catalogEmpty && <EmptyCatalog />}
 
       <ProductRail
         products={bestsellers}
         eyebrow={t.sections.bestsellersEyebrow}
         title={t.sections.bestsellersTitle}
-        sub={t.sections.bestsellersSub}
         href="/shop?sort=popular"
-        tone="cream"
         id="bestsellers"
       />
 
-      <CinematicShowcase products={showcase} />
-
-      <ShopByBrand brands={brands} />
+      <CreditInfo />
 
       <ProductRail
         products={newArrivals}
@@ -63,13 +57,11 @@ export default async function HomePage() {
         href="/shop?sort=newest"
       />
 
-      <WhyUs />
+      <FeaturedCollections collections={collections} />
 
-      <ReviewsSection reviews={reviews} />
+      <ShopByBrand brands={brands} />
 
-      <LifestyleGallery products={newArrivals} />
-
-      <NewsletterSection />
+      <Faq />
     </>
   );
 }

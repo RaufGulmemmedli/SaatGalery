@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { CatalogView } from "@/components/shop/CatalogView";
 import { PageHeader } from "@/components/ui/Primitives";
 import { getFilterOptions, getProducts } from "@/lib/queries";
-import { shopParamsSchema } from "@/lib/validators";
-import { flattenSearchParams, type RawSearchParams } from "@/lib/searchParams";
+import { parseShopParams, type RawSearchParams } from "@/lib/searchParams";
 import { t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: t.shop.title,
-  description: `${t.shop.subtitle} — ${t.brand.name}`,
+  description: `${t.shop.subtitle} — ${t.brand.name}. Nağd və kreditlə saatlar.`,
 };
 
 export default async function ShopPage({
@@ -19,8 +18,7 @@ export default async function ShopPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   const raw = await searchParams;
-  const parsed = shopParamsSchema.safeParse(flattenSearchParams(raw));
-  const params = parsed.success ? parsed.data : {};
+  const params = parseShopParams(raw);
 
   const [result, options] = await Promise.all([getProducts(params), getFilterOptions()]);
 

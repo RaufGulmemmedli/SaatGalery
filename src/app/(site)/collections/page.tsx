@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { PageHeader, EmptyState, DemoBadge } from "@/components/ui/Primitives";
+import { Watch } from "lucide-react";
+import { PageHeader, EmptyState } from "@/components/ui/Primitives";
+import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { WatchIllustration } from "@/components/watch/WatchIllustration";
@@ -26,11 +28,20 @@ export default async function CollectionsPage() {
         sub={t.collections.subtitle}
       />
 
-      <Container className="py-14 sm:py-20">
+      <Container className="py-12 sm:py-20">
         {collections.length === 0 ? (
-          <EmptyState title={t.collections.empty} />
+          <EmptyState
+            title={t.collections.empty}
+            body="Bütün saatlara mağazada baxa bilərsiniz."
+            icon={<Watch size={30} strokeWidth={1} />}
+            action={
+              <ButtonLink href="/shop" variant="outline">
+                {t.wishlist.emptyCta}
+              </ButtonLink>
+            }
+          />
         ) : (
-          <RevealGroup className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <RevealGroup className="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {collections.map((c, i) => (
               <RevealItem key={c.id}>
                 <Link href={`/collections/${c.slug}`} className="group block">
@@ -47,17 +58,16 @@ export default async function CollectionsPage() {
                       <div className="flex h-full w-full items-center justify-center p-12 transition-transform duration-[1400ms] group-hover:scale-105">
                         <WatchIllustration
                           seed={100 + i * 17}
-                          uid={`clist-${c.slug}`}
+                          uid={`clist-${c.id}`}
                           dialColor={["qara", "mavi", "yaşıl", "şampan", "bordo"][i % 5]}
                           showStrap={false}
                         />
                       </div>
                     )}
-                    {c.isDemo && <DemoBadge className="absolute left-4 top-4" />}
                   </div>
 
                   <div className="mt-5">
-                    <h2 className="font-display text-2xl font-light text-ink transition-colors group-hover:text-gold-deep">
+                    <h2 className="break-words font-display text-2xl font-light text-ink transition-colors group-hover:text-gold-deep">
                       {c.name}
                     </h2>
                     {c.tagline && <p className="mt-1.5 text-sm text-muted">{c.tagline}</p>}

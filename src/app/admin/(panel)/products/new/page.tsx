@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { ProductForm, type ProductFormValues } from "@/components/admin/ProductForm";
 import { getProductFormOptions } from "@/server/queries/admin";
-import { getSession, can } from "@/lib/auth";
 import { t } from "@/lib/i18n";
+import { adminPageAccess } from "../_lib/guard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: t.admin.products.newTitle };
@@ -14,8 +14,10 @@ const BLANK: ProductFormValues = {
   brandId: "",
   categoryId: "",
   priceAzn: "",
-  oldPriceAzn: "",
-  stock: "0",
+  creditPriceAzn: "",
+  cashDiscountAzn: "",
+  creditDiscountAzn: "",
+  stock: "1",
   trackStock: true,
   gender: "UNISEX",
   shortDesc: "",
@@ -31,7 +33,6 @@ const BLANK: ProductFormValues = {
   isNew: true,
   isBestseller: false,
   isActive: true,
-  isDemo: false,
   metaTitle: "",
   metaDescription: "",
   images: [],
@@ -39,8 +40,8 @@ const BLANK: ProductFormValues = {
 };
 
 export default async function NewProductPage() {
-  const user = await getSession();
-  if (!can(user?.role, "product.write")) redirect("/admin/products");
+  const { allowed } = await adminPageAccess("product.write");
+  if (!allowed) redirect("/admin/products");
 
   const { brands, categories, collections } = await getProductFormOptions();
 

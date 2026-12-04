@@ -1,42 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useCart } from "@/store/cart";
-import { fetchFreshCartLines } from "@/server/actions/storefront";
-import { t } from "@/lib/i18n";
+import { usePathname } from "next/navigation";
+import { syncCart } from "@/components/cart/sync-cart";
 
 /**
  * Səbəti serverlə uyğunlaşdırır: qiymət dəyişibsə yeniləyir, ehtiyatı aşan
- * sayları azaldır, satışdan çıxmış məhsulları çıxarır.
- * localStorage-dəki köhnə qiymətlə sifariş verilməsinin qarşısını alır.
+ * sayları azaldır, satışdan çıxmış məhsulları çıxarır. İlk yüklənmədə, sonra isə
+ * səbət və rəsmiləşdirmə səhifələrinə hər keçiddə işləyir.
  */
 export function CartSync() {
-  const reconcile = useCart((s) => s.reconcile);
-  const done = useRef(false);
+  const pathname = usePathname();
+  const trigger = pathname === "/cart" || pathname === "/checkout" ? pathname : "";
+  const ran = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-
-    const slugs = useCart.getState().lines.map((l) => l.slug);
-    if (!slugs.length) return;
-
-    let cancelled = false;
-    (async () => {
-      const fresh = await fetchFreshCartLines(slugs);
-      if (cancelled || fresh.length === 0) return;
-
-      const result = reconcile(fresh);
-      if (result.removed) setNotice(t.cart.removedUnavailable);
-      else if (result.stockAdjusted) setNotice(t.cart.stockAdjusted);
-      else if (result.priceChanged) setNotice(t.cart.priceChanged);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [reconcile]);
+    if (!trigger && ran.current) return;
+    ran.current = true;
+    void syncCart().then((message) => {
+      if (message) setNotice(message);
+    });
+  }, [trigger]);
 
   useEffect(() => {
     if (!notice) return;
@@ -49,7 +34,8 @@ export function CartSync() {
   return (
     <div
       role="status"
-      className="fixed bottom-5 left-1/2 z-[120] -translate-x-1/2 border border-gold/40 bg-cream px-5 py-3 font-sans text-xs tracking-wide text-gold-deep shadow-lg"
+      // Yuxarıda və kliklərə mane olmadan: aşağıdakı əsas düymələrin üstünü örtməsin
+      className="pointer-events-none fixed inset-x-4 top-20 z-[120] mx-auto w-fit max-w-[calc(100%-2rem)] border border-gold/40 bg-cream px-5 py-3 text-center font-sans text-xs leading-relaxed tracking-wide text-gold-deep shadow-lg"
     >
       {notice}
     </div>

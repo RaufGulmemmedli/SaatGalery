@@ -1,102 +1,98 @@
 /**
- * Hüquqi və biznes mətnləri üçün REDAKTƏ OLUNAN ŞABLONLAR.
+ * Hüquqi və biznes mətnləri üçün REDAKTƏ OLUNAN ŞABLONLAR (qaralama).
  *
- * Bunlar hüquqi məsləhət deyil və real mağaza şərtləri deyil — yer tutucudur.
- * Admin paneldən (Məzmun → Səhifələr) real mətni yazıb "qaralama" işarəsini
- * götürdükdə saytdakı xəbərdarlıq itir və mətn rəsmi şərt kimi göstərilir.
+ * Bunlar hüquqi məsləhət deyil. Kvadrat mötərizədəki yerlər doldurulmalı və
+ * mətn hüquqşünasla razılaşdırılmalıdır. Admin paneldən (Səhifələr) real mətni
+ * yazıb "qaralama" işarəsini götürdükdə saytdakı xəbərdarlıq itir.
  */
 
-export type SitePageSlug = "about" | "shipping" | "returns" | "privacy" | "terms";
+export type SitePageSlug = "about" | "privacy" | "terms";
 
-export const SITE_PAGE_SLUGS: SitePageSlug[] = [
-  "about",
-  "shipping",
-  "returns",
-  "privacy",
-  "terms",
-];
+export const SITE_PAGE_SLUGS: SitePageSlug[] = ["about", "privacy", "terms"];
 
 export const DEFAULT_PAGES: Record<SitePageSlug, { title: string; body: string }> = {
   about: {
     title: "Haqqımızda",
-    body: `Saat Gallery seçilmiş lüks saat kolleksiyaları təqdim edən butikdir.
+    body: `Saat Gallery saatları nağd və kredit qiyməti ilə təqdim edir. Bəyəndiyiniz saatı seçib onlayn kredit sorğusu göndərə bilərsiniz — əməkdaşımız sizinlə telefonla əlaqə saxlayır.
 
-Kolleksiyamız saatçılıq ənənəsinə, materialların keyfiyyətinə və mexanizmin dəqiqliyinə görə seçilir. Hər model mağazaya daxil olmazdan əvvəl yoxlanılır və rəsmi zəmanət sənədi ilə təhvil verilir.
+[Buraya mağazanın real hekayəsini və komandanı yazın.]
 
-[Buraya mağazanın real hekayəsini, qurulma tarixini və komandanı yazın.]
-
-Ünvan, iş saatları və əlaqə məlumatları üçün Əlaqə səhifəsinə baxın.`,
-  },
-
-  shipping: {
-    title: "Çatdırılma",
-    body: `Çatdırılma müddəti
-• Bakı daxili: 1–2 iş günü
-• Regionlar: 2–4 iş günü
-
-Çatdırılma haqqı
-Çatdırılma haqqı səbətdə avtomatik hesablanır. Müəyyən məbləğdən yuxarı sifarişlərdə çatdırılma pulsuz ola bilər — cari şərt səbət səhifəsində göstərilir.
-
-Qablaşdırma
-Hər saat möhürlü qutuda, zəmanət sənədi ilə birlikdə göndərilir.
-
-Qəbul zamanı
-Bağlamanı kuryerin yanında açıb məhsulu yoxlamaq hüququnuz var.
-
-[Real çatdırılma tərəfdaşınızı, tariflərinizi və istisna hallarını buraya yazın.]`,
-  },
-
-  returns: {
-    title: "Qaytarma və zəmanət",
-    body: `Qaytarma
-İstifadə olunmamış, qablaşdırması və sənədləri qorunmuş məhsul təhvil aldıqdan sonra [N] gün ərzində qaytarıla bilər.
-
-Qaytarıla bilməyən hallar
-• Qoruyucu təbəqəsi götürülmüş və ya istifadə izi olan saatlar
-• Fərdi sifarişlə hazırlanmış və ya həkk olunmuş məhsullar
-
-Zəmanət
-Zəmanət müddəti modeldən asılıdır və məhsul səhifəsində göstərilir. Zəmanət istehsal qüsurlarını əhatə edir.
-
-Zəmanət aşağıdakı hallarda qüvvədən düşür:
-• mexaniki zədə
-• suya davamlılıq həddindən artıq su təsiri
-• icazəsiz servis müdaxiləsi
-
-[Real müddətləri, servis mərkəzini və prosedurları buraya yazın.]`,
+Əlaqə məlumatları üçün Əlaqə səhifəsinə baxın.`,
   },
 
   privacy: {
     title: "Məxfilik siyasəti",
-    body: `Hansı məlumatları toplayırıq
-Sifariş zamanı ad, telefon, ünvan, şəhər və (istəyə bağlı) e-poçt ünvanı toplanır. Bu məlumat yalnız sifarişin icrası üçün istifadə olunur.
+    body: `1. Məlumatlarınıza kim cavabdehdir
+[Şirkətin və ya sahibkarın adı, VÖEN, ünvan və məlumat məsələləri üzrə əlaqə nömrəsi / e-poçt.]
 
-Səbət və seçilmişlər
-Səbət və seçilmişlər siyahısı yalnız sizin brauzerinizdə (localStorage) saxlanılır.
+2. Hansı məlumatları toplayırıq
+• Hesab: ad, soyad, telefon nömrəsi və şifrə. Şifrə açıq şəkildə saxlanılmır.
+• Kredit sorğusu: ad, soyad, zəng ediləcək telefon nömrəsi, ünvan, seçdiyiniz saatlar və kredit müddəti, aktiv gecikmə barədə cavabınız.
+• Şəxsiyyət vəsiqənizin ön və arxa üzünün şəkli. Şəkildə vəsiqənin üzərindəki bütün məlumatlar görünür.
+• İki əlavə əlaqə şəxsi: ad, telefon nömrəsi və sizə yaxınlığı.
+• Sayta hansı satıcının linki ilə gəldiyiniz.
+• Sorğu ilə bağlı əməkdaşların qeydləri (məsələn, zəngin nəticəsi).
+• Əlaqə formasından göndərdiyiniz mesajlar.
 
-Üçüncü tərəflər
-Məlumatınız çatdırılma üçün kuryer xidmətinə ötürülür. Reklam məqsədi ilə satılmır.
+3. Nə üçün istifadə edirik
+Sorğunuza baxmaq, şəxsiyyətinizi yoxlamaq, sizinlə əlaqə saxlamaq, sorğunun statusunu göstərmək və təsdiq olunarsa krediti rəsmiləşdirmək üçün. Məlumatınız reklam məqsədi ilə satılmır.
 
-Hüquqlarınız
-Məlumatınızın silinməsini və ya düzəlişini tələb edə bilərsiniz — əlaqə kanalları ilə müraciət edin.
+4. Şəxsiyyət vəsiqəsinin şəkilləri
+Vəsiqə şəkilləri açıq ünvanda saxlanılmır. Onları yalnız bunun üçün icazəsi olan əməkdaşlar və sorğunuzun aid olduğu satıcı görə bilər. Hər baxış qeydə alınır (kim və nə vaxt baxıb).
 
-[Bu mətn şablondur. Real siyasəti hüquqşünasla razılaşdırın.]`,
+5. Üçüncü şəxslərin əlaqə nömrələri
+Əlavə əlaqə kimi göstərdiyiniz şəxslərin adını və nömrəsini yazmazdan əvvəl onların razılığını almalısınız. Bu nömrələr yalnız sorğunuzla bağlı əlaqə üçün istifadə olunur və onlara reklam göndərilmir. Həmin şəxslər məlumatlarının silinməsini tələb edə bilər. [Bu nömrələrə hansı hallarda zəng edildiyini dəqiqləşdirin.]
+
+6. Razılığınız
+Sorğu göndərərkən razılıq qutusunu işarələməklə yuxarıda göstərilən məlumatların toplanmasına və emalına razılıq verirsiniz. Razılığın verildiyi vaxt sorğu ilə birlikdə saxlanılır. Razılıq olmadan sorğu göndərmək mümkün deyil. Razılığı geri götürmək üçün bizimlə əlaqə saxlayın.
+
+7. Məlumatlarınızı kim görür
+• Mağazanın səlahiyyətli əməkdaşları — vəzifələrinə uyğun icazə çərçivəsində.
+• Sorğunuzun aid olduğu satıcı. Sorğu başqa satıcıya ötürülərsə, yeni satıcı.
+• Saytın texniki xidmət təminatçıları (hostinq, verilənlər bazası, fayl saxlanması). [Adlarını və serverlərin yerləşdiyi ölkəni yazın.]
+• [Krediti ayrıca təşkilat verirsə, adını və ona hansı məlumatın ötürüldüyünü yazın; yoxdursa bu bəndi silin.]
+• Qanunvericiliyin tələb etdiyi hallarda səlahiyyətli dövlət orqanları.
+
+8. Saxlanma müddəti
+[Sorğuların və vəsiqə şəkillərinin nə qədər saxlanıldığını, rədd və ləğv edilmiş sorğuların nə vaxt silindiyini yazın.]
+
+9. Hüquqlarınız
+Haqqınızda saxlanılan məlumatla tanış olmaq, düzəliş və ya silinmə tələb etmək hüququnuz var. Bunun üçün bizimlə əlaqə saxlayın.
+
+10. Cookie və brauzer yaddaşı
+Hesaba giriş və satıcı linkini yadda saxlamaq üçün cookie istifadə olunur. Səbət, seçilmişlər və son baxılanlar yalnız sizin brauzerinizdə saxlanılır.
+
+[Bu mətn qaralamadır. Dərc etməzdən əvvəl hüquqşünasla razılaşdırın.]`,
   },
 
   terms: {
     title: "İstifadə şərtləri",
-    body: `Ümumi
-Bu sayta daxil olmaqla aşağıdakı şərtləri qəbul edirsiniz.
+    body: `1. Sayt nə üçündür
+Bu saytda saatlara baxmaq, onları səbətə əlavə etmək və kredit sorğusu göndərmək mümkündür. Saytda onlayn ödəniş alınmır.
 
-Qiymətlər
-Qiymətlər AZN ilə göstərilir. Sifariş təsdiqlənərkən yekun qiymət serverdə yenidən hesablanır. Texniki səhv nəticəsində yanlış göstərilən qiymət sifarişi icra öhdəliyi yaratmır.
+2. Hesab
+Sorğu göndərmək üçün telefon nömrəsi və şifrə ilə hesab yaratmaq lazımdır. Şifrənizi başqasına verməyin.
 
-Məhsul məlumatı
-Şəkillər və texniki xüsusiyyətlər istehsalçı məlumatına əsaslanır. Rəng və ölçü qavrayışı ekrandan asılı ola bilər.
+3. Kredit sorğusu
+Sorğu göndərmək alış-satış müqaviləsi və ya kreditin təsdiqi deyil. Əməkdaşımız sizinlə telefonla əlaqə saxlayır, sorğu yoxlanılır və nəticə bildirilir. Sorğu rədd və ya ləğv edilə bilər. Sorğunun statusu hesabınızda göstərilir.
 
-Sifariş
-Sifariş verildikdən sonra operatorumuz təsdiq üçün əlaqə saxlayır. Ehtiyatda olmayan məhsul üzrə sifariş ləğv edilə bilər.
+4. Qiymətlər və müddətlər
+Qiymətlər AZN ilə göstərilir. Hər saatın nağd və kredit qiyməti ayrıca verilir. Kredit müddəti 6, 12, 15 və ya 18 aydır; kredit qiyməti seçilmiş aylara bərabər bölünür, qəpik qalığı sonuncu aya əlavə olunur. Sorğu göndəriləndə həmin andakı qiymət yadda saxlanılır. Açıq texniki səhv nəticəsində yanlış göstərilmiş qiymət öhdəlik yaratmır.
 
-[Bu mətn şablondur. Real şərtləri hüquqşünasla razılaşdırın.]`,
+5. Sizin öhdəlikləriniz
+• Düzgün və aktual məlumat verin.
+• Yalnız özünüzə məxsus şəxsiyyət vəsiqəsinin şəklini yükləyin.
+• Əlavə əlaqə kimi göstərdiyiniz şəxslərin razılığını əvvəlcədən alın.
+
+6. Rəsmiləşdirmə
+[Minimum yaş, tələb olunan sənədlər, ilkin ödəniş (varsa), ödəniş qaydası, gecikmə şərtləri və saatın təhvil verilmə qaydasını yazın.]
+
+7. Qaytarma və zəmanət
+[Real qaytarma və zəmanət şərtlərini yazın.]
+
+8. Sorğunun ləğvi
+Sorğunu ləğv etmək istəyirsinizsə, bizimlə və ya sizinlə əlaqə saxlayan əməkdaşla danışın.
+
+[Bu mətn qaralamadır. Dərc etməzdən əvvəl hüquqşünasla razılaşdırın.]`,
   },
 };

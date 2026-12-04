@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { t } from "@/lib/i18n";
-import { isValidAzPhone } from "@/lib/utils";
+import { isValidAzPhone, normalizePhone } from "@/lib/utils";
+import { CONTACT_RELATIONS, CREDIT_TERMS, REQUEST_STATUSES } from "@/lib/credit";
+import { SELLER_CODE_PATTERN } from "@/lib/seller-code";
 
 /* -------------------------------------------------------------------------- */
 /*                              köməkçi tiplər                                */
@@ -88,17 +90,7 @@ export const MOVEMENTS = [
   "KINETIC",
   "SMART",
 ] as const;
-export const ORDER_STATUSES = [
-  "PENDING",
-  "CONFIRMED",
-  "PROCESSING",
-  "SHIPPED",
-  "DELIVERED",
-  "CANCELLED",
-] as const;
-export const PAYMENT_METHODS = ["CASH_ON_DELIVERY", "BANK_TRANSFER", "CARD_ONLINE"] as const;
 export const ADMIN_ROLES = ["SUPERADMIN", "ADMIN", "EDITOR", "VIEWER"] as const;
-export const DISCOUNT_TYPES = ["PERCENT", "FIXED"] as const;
 export const BANNER_SLOTS = ["HERO", "HOME_MID", "SHOP_TOP"] as const;
 
 /* -------------------------------------------------------------------------- */
@@ -110,24 +102,6 @@ export const cartLineSchema = z.object({
   quantity: z.coerce.number().int().min(1).max(10),
 });
 
-export const checkoutSchema = z.object({
-  fullName: trimmed(120).min(3, t.errors.tooShort(3)),
-  phone: phoneSchema,
-  email: optionalEmail,
-  city: trimmed(80).min(2, t.errors.required),
-  address: trimmed(400).min(5, t.errors.tooShort(5)),
-  notes: optionalText(1000),
-  paymentMethod: z.enum(PAYMENT_METHODS),
-  discountCode: optionalText(40),
-  items: z.array(cartLineSchema).min(1, t.checkout.emptyCart).max(50),
-});
-
-export type CheckoutInput = z.infer<typeof checkoutSchema>;
-
-export const newsletterSchema = z.object({
-  email: z.string().trim().min(1, t.errors.required).email(t.errors.invalidEmail),
-});
-
 export const contactSchema = z.object({
   fullName: trimmed(120).min(3, t.errors.tooShort(3)),
   phone: optionalText(40),
@@ -136,12 +110,133 @@ export const contactSchema = z.object({
   body: trimmed(3000).min(10, t.errors.tooShort(10)),
 });
 
-export const reviewSchema = z.object({
-  productSlug: optionalText(140),
-  authorName: trimmed(80).min(2, t.errors.tooShort(2)),
-  city: optionalText(80),
-  rating: z.coerce.number().int().min(1).max(5),
-  body: trimmed(2000).min(10, t.errors.tooShort(10)),
+/* -------------------------------------------------------------------------- */
+/*                        müştəri hesabı və kredit sorğusu                    */
+/* -------------------------------------------------------------------------- */
+
+/** +994XXXXXXXXX formasına gətirir */
+export const phoneNumberSchema = phoneSchema.transform(normalizePhone);
+
+const newPassword = z.string().min(8, t.errors.tooShort(8)).max(72, t.errors.tooLong(72));
+
+export const customerRegisterSchema = z.object({
+  fullName: trimmed(120).min(3, t.errors.tooShort(3)),
+  phone: phoneNumberSchema,
+  password: newPassword,
+});
+
+export const customerLoginSchema = z.object({
+  phone: phoneNumberSchema,
+  password: z.string().min(1, t.errors.required),
+});
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, t.errors.required),
+    newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Şifrələr eyni deyil.",
+  });
+
+export const creditContactSchema = z.object({
+  name: trimmed(120).min(2, t.errors.tooShort(2)),
+  phone: phoneNumberSchema,
+  relation: z.enum(CONTACT_RELATIONS, { message: "Bu şəxsin sizə kim olduğunu seçin." }),
+});
+
+/** Vəsiqə şəkilləri FormData-da ayrıca fayl kimi gəlir (idFront, idBack). */
+export const creditRequestSchema = z
+  .object({
+    firstName: trimmed(60).min(2, t.errors.tooShort(2)),
+    lastName: trimmed(60).min(2, t.errors.tooShort(2)),
+    phone: phoneNumberSchema,
+    address: trimmed(400).min(5, t.errors.tooShort(5)),
+    contacts: z.array(creditContactSchema).length(2, "İki əlavə nömrə mütləqdir."),
+    hasActiveDelay: z.enum(["yes", "no"], { message: "Bəli və ya Xeyr seçin." }),
+    consent: z.literal(true, { message: "Davam etmək üçün razılıq verin." }),
+    termMonths: z.coerce
+      .number()
+      .refine((n) => (CREDIT_TERMS as readonly number[]).includes(n), "Kredit müddətini seçin."),
+    items: z
+      .array(cartLineSchema)
+      .min(1, "Səbət boşdur.")
+      .max(20, "Bir sorğuda ən çox 20 model ola bilər."),
+  })
+  .superRefine((d, ctx) => {
+    const seen = new Set([d.phone]);
+    d.contacts.forEach((c, i) => {
+      if (seen.has(c.phone)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["contacts", i, "phone"],
+          message: "Nömrələr bir-birindən fərqli olmalıdır.",
+        });
+      }
+      seen.add(c.phone);
+    });
+  });
+
+export type CreditRequestInput = z.infer<typeof creditRequestSchema>;
+
+export const requestStatusSchema = z.object({
+  requestId: z.string().trim().min(1),
+  status: z.enum(REQUEST_STATUSES),
+  reason: optionalText(500),
+});
+
+export const requestNoteSchema = z.object({
+  requestId: z.string().trim().min(1),
+  note: trimmed(2000).min(2, t.errors.tooShort(2)),
+  nextCallAt: optionalText(40),
+});
+
+/* -------------------------------------------------------------------------- */
+/*                                  satıcı                                    */
+/* -------------------------------------------------------------------------- */
+
+const emailLower = z
+  .string()
+  .trim()
+  .min(1, t.errors.required)
+  .email(t.errors.invalidEmail)
+  .transform((e) => e.toLowerCase());
+
+export const sellerCodeSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(SELLER_CODE_PATTERN, "Link kodu 3-30 simvol: latın hərfi, rəqəm və tire.");
+
+const optionalPhone = z
+  .string()
+  .trim()
+  .optional()
+  .transform((p) => (p ? p : undefined))
+  .refine((p) => p === undefined || isValidAzPhone(p), t.errors.invalidPhone)
+  .transform((p) => (p ? normalizePhone(p) : undefined));
+
+export const sellerSchema = z.object({
+  id: optionalText(40),
+  fullName: trimmed(120).min(2, t.errors.tooShort(2)),
+  email: emailLower,
+  phone: optionalPhone,
+  code: sellerCodeSchema,
+  /** Yeni satıcı üçün mütləq; redaktədə boşdursa şifrə dəyişmir */
+  password: z
+    .string()
+    .optional()
+    .transform((p) => (p ? p : undefined))
+    .refine((p) => p === undefined || (p.length >= 8 && p.length <= 72), t.errors.tooShort(8)),
+  isActive: checkbox,
+});
+
+export const sellerProfileSchema = z.object({
+  fullName: trimmed(120).min(2, t.errors.tooShort(2)),
+  email: emailLower,
+  phone: optionalPhone,
 });
 
 /* -------------------------------------------------------------------------- */
@@ -160,8 +255,10 @@ export const productSchema = z.object({
   reference: optionalText(80),
   brandId: z.string().trim().min(1, t.errors.required),
   categoryId: optionalText(40),
-  priceQepik: aznToQepikSchema,
-  oldPriceQepik: optionalAznToQepik,
+  priceQepik: aznToQepikSchema.refine((n) => n > 0, "Nağd qiyməti yazın."),
+  creditPriceQepik: aznToQepikSchema.refine((n) => n > 0, "Kredit qiymətini yazın."),
+  cashDiscountQepik: optionalAznToQepik.transform((n) => n ?? 0),
+  creditDiscountQepik: optionalAznToQepik.transform((n) => n ?? 0),
   stock: z.coerce.number().int().min(0).default(0),
   trackStock: checkbox,
   gender: z.enum(GENDERS).default("UNISEX"),
@@ -181,14 +278,30 @@ export const productSchema = z.object({
   isNew: checkbox,
   isBestseller: checkbox,
   isActive: checkbox,
-  isDemo: checkbox,
   metaTitle: optionalText(200),
   metaDescription: optionalText(400),
   images: z.array(z.string().trim().min(1)).max(12).default([]),
   collectionIds: z.array(z.string().trim().min(1)).max(20).default([]),
-});
+})
+  .refine((d) => d.cashDiscountQepik < d.priceQepik, {
+    path: ["cashDiscountQepik"],
+    message: "Endirim nağd qiymətdən az olmalıdır.",
+  })
+  .refine((d) => d.creditDiscountQepik < d.creditPriceQepik, {
+    path: ["creditDiscountQepik"],
+    message: "Endirim kredit qiymətindən az olmalıdır.",
+  });
 
 export type ProductInput = z.infer<typeof productSchema>;
+
+const SORT_ORDER_MESSAGE = "Sıra -100000 ilə 100000 arasında tam ədəd olmalıdır.";
+
+const sortOrder = z.coerce
+  .number({ message: SORT_ORDER_MESSAGE })
+  .int(SORT_ORDER_MESSAGE)
+  .min(-100_000, SORT_ORDER_MESSAGE)
+  .max(100_000, SORT_ORDER_MESSAGE)
+  .default(0);
 
 export const brandSchema = z.object({
   id: optionalText(40),
@@ -197,7 +310,7 @@ export const brandSchema = z.object({
   country: optionalText(80),
   logoUrl: optionalText(500),
   description: optionalText(2000),
-  sortOrder: z.coerce.number().int().default(0),
+  sortOrder,
   isActive: checkbox,
 });
 
@@ -207,7 +320,7 @@ export const categorySchema = z.object({
   slug: optionalText(140),
   description: optionalText(2000),
   imageUrl: optionalText(500),
-  sortOrder: z.coerce.number().int().default(0),
+  sortOrder,
   isActive: checkbox,
 });
 
@@ -218,22 +331,8 @@ export const collectionSchema = z.object({
   tagline: optionalText(200),
   description: optionalText(2000),
   imageUrl: optionalText(500),
-  sortOrder: z.coerce.number().int().default(0),
+  sortOrder,
   isFeatured: checkbox,
-  isActive: checkbox,
-});
-
-export const discountSchema = z.object({
-  id: optionalText(40),
-  code: trimmed(40)
-    .min(3, t.errors.tooShort(3))
-    .transform((v) => v.toUpperCase()),
-  type: z.enum(DISCOUNT_TYPES),
-  value: z.coerce.number().int().min(1),
-  minSubtotalAzn: optionalAznToQepik,
-  maxUses: optionalInt,
-  startsAt: optionalText(40),
-  endsAt: optionalText(40),
   isActive: checkbox,
 });
 
@@ -245,7 +344,7 @@ export const bannerSchema = z.object({
   imageUrl: optionalText(500),
   ctaLabel: optionalText(60),
   ctaHref: optionalText(300),
-  sortOrder: z.coerce.number().int().default(0),
+  sortOrder,
   isActive: checkbox,
 });
 
@@ -267,11 +366,6 @@ export const adminUserSchema = z.object({
     .transform((v) => (v && v.length > 0 ? v : undefined))
     .refine((v) => v === undefined || v.length >= 8, t.errors.tooShort(8)),
   isActive: checkbox,
-});
-
-export const orderStatusSchema = z.object({
-  orderId: z.string().trim().min(1),
-  status: z.enum(ORDER_STATUSES),
 });
 
 /* -------------------------------------------------------------------------- */
