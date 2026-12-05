@@ -4,7 +4,14 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuthError, requireCustomer, type CustomerSession } from "@/lib/auth";
-import { creditRequestSchema, fieldErrors, type CreditRequestInput, type FieldErrors } from "@/lib/validators";
+import {
+  cashOrderSchema,
+  creditRequestSchema,
+  fieldErrors,
+  type CashOrderInput,
+  type CreditRequestInput,
+  type FieldErrors,
+} from "@/lib/validators";
 import { applyDiscount, generateRequestNo, monthlyPlan } from "@/lib/credit";
 import { getReferral, type Referral } from "@/lib/referral";
 import {
@@ -54,6 +61,11 @@ type Line = {
 
 type Priced = { lines: Line[]; cashTotalQepik: number; creditTotalQepik: number };
 
+/** Yoxlanılmış sorğu: nağd alışda yalnız əsas sahələr var. */
+type Order =
+  | { paymentType: "CASH"; data: CashOrderInput }
+  | { paymentType: "CREDIT"; data: CreditRequestInput };
+
 function readPayload(value: FormDataEntryValue | null): Record<string, unknown> {
   if (typeof value !== "string" || value.length > 20_000) return {};
   try {
@@ -83,7 +95,10 @@ async function readImage(
 }
 
 /** Qiymət və ehtiyat yalnız bazadan götürülür — klientdəki rəqəmlərə etibar edilmir. */
-async function priceItems(items: CreditRequestInput["items"]): Promise<Priced | Failure> {
+async function priceItems(
+  items: CashOrderInput["items"],
+  paymentType: Order["paymentType"],
+): Promise<Priced | Failure> {
   const wanted = new Map<string, number>();
   for (const item of items) wanted.set(item.slug, (wanted.get(item.slug) ?? 0) + item.quantity);
 
@@ -136,8 +151,8 @@ async function priceItems(items: CreditRequestInput["items"]): Promise<Priced | 
 
   const cashTotalQepik = lines.reduce((s, l) => s + l.cashPriceQepik * l.quantity, 0);
   const creditTotalQepik = lines.reduce((s, l) => s + l.creditPriceQepik * l.quantity, 0);
-  if (creditTotalQepik <= 0) {
-    return failure("cart", "Səbətdəki məhsulun kredit qiyməti təyin edilməyib. Bizimlə əlaqə saxlayın.");
+  if (paymentType === "CREDIT" ? creditTotalQepik <= 0 : cashTotalQepik <= 0) {
+    return failure("cart", "Səbətdəki məhsulun qiyməti təyin edilməyib. Bizimlə əlaqə saxlayın.");
   }
   return { lines, cashTotalQepik, creditTotalQepik };
 }
@@ -148,12 +163,14 @@ const itemsKey = (items: { slug: string; quantity: number }[]) =>
 async function findDuplicate(
   db: Prisma.TransactionClient,
   customerId: string,
-  data: CreditRequestInput,
+  order: Order,
   priced: Priced,
 ): Promise<string | null> {
+  const { data } = order;
   const recent = await db.creditRequest.findMany({
     where: {
       customerId,
+      paymentType: order.paymentType,
       status: "NEW",
       createdAt: { gte: new Date(Date.now() - DUPLICATE_WINDOW_MS) },
     },
@@ -165,6 +182,7 @@ async function findDuplicate(
       address: true,
       hasActiveDelay: true,
       termMonths: true,
+      cashTotalQepik: true,
       creditTotalQepik: true,
       items: { select: { slug: true, quantity: true } },
       contacts: { select: { phone: true, relation: true }, orderBy: { sortOrder: "asc" } },
@@ -181,11 +199,13 @@ async function findDuplicate(
       r.lastName === data.lastName &&
       r.phone === data.phone &&
       r.address === data.address &&
-      r.hasActiveDelay === (data.hasActiveDelay === "yes") &&
-      r.termMonths === data.termMonths &&
-      r.creditTotalQepik === priced.creditTotalQepik &&
       itemsKey(r.items) === key &&
-      contactsKey(r.contacts) === contactsKey(data.contacts),
+      (order.paymentType === "CASH"
+        ? r.cashTotalQepik === priced.cashTotalQepik
+        : r.hasActiveDelay === (order.data.hasActiveDelay === "yes") &&
+          r.termMonths === order.data.termMonths &&
+          r.creditTotalQepik === priced.creditTotalQepik &&
+          contactsKey(r.contacts) === contactsKey(order.data.contacts)),
   );
   return same?.requestNo ?? null;
 }
@@ -234,14 +254,16 @@ type Outcome = { kind: "created" | "duplicate"; requestNo: string } | { kind: "l
 async function writeRequest(args: {
   customer: CustomerSession;
   referral: Referral | null;
-  data: CreditRequestInput;
+  order: Order;
   priced: Priced;
-  idFrontPath: string;
-  idBackPath: string;
+  /** Nağd alışda vəsiqə yoxdur */
+  documents: { idFrontPath: string; idBackPath: string } | null;
   /** COMMIT göndərilə biləcəyi andan `true` — bundan sonrakı xətada nəticə qeyri-müəyyəndir */
   progress: { commitPossible: boolean };
 }): Promise<Outcome> {
-  const { customer, data, priced } = args;
+  const { customer, order, priced } = args;
+  const { data } = order;
+  const credit = order.paymentType === "CREDIT" ? order.data : null;
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const requestNo = generateRequestNo();
@@ -251,7 +273,7 @@ async function writeRequest(args: {
           // Eyni müştərinin paralel göndərişləri növbəyə düzülür (iki dəfə klik, iki tab).
           await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${customer.id} FOR UPDATE`;
 
-          const duplicate = await findDuplicate(tx, customer.id, data, priced);
+          const duplicate = await findDuplicate(tx, customer.id, order, priced);
           if (duplicate) return { kind: "duplicate", requestNo: duplicate };
           if (await overLimit(tx, customer.id)) return { kind: "limit" };
 
@@ -264,21 +286,24 @@ async function writeRequest(args: {
               customerId: customer.id,
               sellerId,
               status: "NEW",
+              paymentType: order.paymentType,
               firstName: data.firstName,
               lastName: data.lastName,
               phone: data.phone,
               address: data.address,
-              idFrontPath: args.idFrontPath,
-              idBackPath: args.idBackPath,
-              hasActiveDelay: data.hasActiveDelay === "yes",
+              idFrontPath: args.documents?.idFrontPath,
+              idBackPath: args.documents?.idBackPath,
+              hasActiveDelay: credit?.hasActiveDelay === "yes",
               consentAt: new Date(),
-              termMonths: data.termMonths,
+              termMonths: credit?.termMonths,
               cashTotalQepik: priced.cashTotalQepik,
               creditTotalQepik: priced.creditTotalQepik,
-              monthlyQepik: monthlyPlan(priced.creditTotalQepik, data.termMonths).monthlyQepik,
+              monthlyQepik: credit
+                ? monthlyPlan(priced.creditTotalQepik, credit.termMonths).monthlyQepik
+                : null,
               items: { create: priced.lines },
               contacts: {
-                create: data.contacts.map((c, i) => ({
+                create: (credit?.contacts ?? []).map((c, i) => ({
                   name: c.name,
                   phone: c.phone,
                   relation: c.relation,
@@ -326,8 +351,8 @@ async function removeDocuments(keys: string[]) {
 }
 
 /**
- * Kredit sorğusu yaradır.
- * FormData: `data` (JSON), `idFront`, `idBack` (fayllar).
+ * Kredit sorğusu və ya nağd sifariş yaradır (`data.paymentType`).
+ * FormData: `data` (JSON), kredit üçün əlavə olaraq `idFront`, `idBack` (fayllar).
  * Ehtiyat azaldılmır — sorğu hələ satış deyil.
  */
 export async function submitCreditRequest(formData: FormData): Promise<SubmitCreditRequestResult> {
@@ -339,60 +364,60 @@ export async function submitCreditRequest(formData: FormData): Promise<SubmitCre
     if (!(formData instanceof FormData)) return failure("validation", SERVER_MESSAGE);
 
     const raw = readPayload(formData.get("data"));
-    const parsed = creditRequestSchema.safeParse(raw);
+    const cash = raw.paymentType === "CASH";
+    const parsed = cash ? cashOrderSchema.safeParse(raw) : creditRequestSchema.safeParse(raw);
     const errors: FieldErrors = parsed.success ? {} : fieldErrors(parsed.error);
     if (errors.items) errors.items = "Səbəti yoxlayın: bir sorğuda 1–20 müxtəlif model ola bilər.";
 
-    const front = await readImage(formData.get("idFront"), "ön");
-    const back = await readImage(formData.get("idBack"), "arxa");
-    if (!front.ok) errors.idFront = front.message;
-    if (!back.ok) errors.idBack = back.message;
+    // Nağd alışda vəsiqə şəkli istənilmir və göndərilsə də saxlanılmır.
+    const front = cash ? null : await readImage(formData.get("idFront"), "ön");
+    const back = cash ? null : await readImage(formData.get("idBack"), "arxa");
+    if (front && !front.ok) errors.idFront = front.message;
+    if (back && !back.ok) errors.idBack = back.message;
 
-    if (parsed.success) {
-      parsed.data.contacts.forEach((c, i) => {
+    if (!cash && parsed.success) {
+      (parsed.data as CreditRequestInput).contacts.forEach((c, i) => {
         if (c.phone === customer.phone) {
           errors[`contacts.${i}.phone`] = "Öz nömrənizi yox, başqa şəxsin nömrəsini yazın.";
         }
       });
     }
 
-    if (!parsed.success || !front.ok || !back.ok || Object.keys(errors).length > 0) {
+    if (!parsed.success || Object.keys(errors).length > 0) {
       return failure("validation", "Bəzi məlumatlar düzgün deyil. İşarələnmiş sahələri yoxlayın.", errors);
     }
-    const data = parsed.data;
+    const order: Order = cash
+      ? { paymentType: "CASH", data: parsed.data as CashOrderInput }
+      : { paymentType: "CREDIT", data: parsed.data as CreditRequestInput };
 
-    const priced = await priceItems(data.items);
+    const priced = await priceItems(order.data.items, order.paymentType);
     if ("ok" in priced) return priced;
 
     // Müştərinin gördüyü məbləğ serverdəkindən fərqlidirsə, səssizcə qəbul edilmir.
     if (
-      raw.expectedCreditTotalQepik !== priced.creditTotalQepik ||
-      raw.expectedCashTotalQepik !== priced.cashTotalQepik
+      raw.expectedCashTotalQepik !== priced.cashTotalQepik ||
+      (!cash && raw.expectedCreditTotalQepik !== priced.creditTotalQepik)
     ) {
       return failure("cart", "Qiymət dəyişib. Yeni məbləği yoxlayıb yenidən “Göndər” düyməsinə basın.");
     }
 
     // Fayl yükləməzdən əvvəl ucuz yoxlama (tranzaksiyada bir daha yoxlanılır).
-    const duplicate = await findDuplicate(prisma, customer.id, data, priced);
+    const duplicate = await findDuplicate(prisma, customer.id, order, priced);
     if (duplicate) return { ok: true, requestNo: duplicate };
     if (await overLimit(prisma, customer.id)) return failure("limit", LIMIT_MESSAGE);
 
     const referral = await getReferral();
 
-    const idFrontPath = await savePrivateDocument(customer.id, front.buf, front.kind);
-    stored.push(idFrontPath);
-    const idBackPath = await savePrivateDocument(customer.id, back.buf, back.kind);
-    stored.push(idBackPath);
+    let documents: { idFrontPath: string; idBackPath: string } | null = null;
+    if (front?.ok && back?.ok) {
+      const idFrontPath = await savePrivateDocument(customer.id, front.buf, front.kind);
+      stored.push(idFrontPath);
+      const idBackPath = await savePrivateDocument(customer.id, back.buf, back.kind);
+      stored.push(idBackPath);
+      documents = { idFrontPath, idBackPath };
+    }
 
-    const outcome = await writeRequest({
-      customer,
-      referral,
-      data,
-      priced,
-      idFrontPath,
-      idBackPath,
-      progress,
-    });
+    const outcome = await writeRequest({ customer, referral, order, priced, documents, progress });
 
     if (outcome.kind !== "created") await removeDocuments(stored);
     if (outcome.kind === "limit") return failure("limit", LIMIT_MESSAGE);
@@ -408,6 +433,9 @@ export async function submitCreditRequest(formData: FormData): Promise<SubmitCre
       return failure("auth", "Sessiyanız bitib. Yenidən daxil olun — səbətiniz yadda qalacaq.");
     }
     console.error("[credit-request]", error);
+
+    // Nağd sifarişdə fayl yoxdur: COMMIT göndərilibsə nəticə qeyri-müəyyəndir
+    if (!stored.length && progress.commitPossible) return failure("server", UNKNOWN_MESSAGE);
 
     if (stored.length) {
       // Faylları yalnız sorğunun yazılmadığı dəqiq məlum olanda silmək olar.

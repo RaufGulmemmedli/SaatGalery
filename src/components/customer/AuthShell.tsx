@@ -46,7 +46,7 @@ export function AuthShell({
       {fromCheckout && (
         <div className="mt-5">
           <FormAlert tone="info">
-            Kredit sorğusunu tamamlamaq üçün daxil olun və ya qeydiyyatdan keçin. Səbətiniz yadda
+            Rəsmiləşdirməni tamamlamaq üçün daxil olun və ya qeydiyyatdan keçin. Səbətiniz yadda
             qalır.
           </FormAlert>
         </div>

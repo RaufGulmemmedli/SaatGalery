@@ -51,6 +51,11 @@ enum CreditRequestStatus {
   CANCELLED
 }
 
+enum PaymentType {
+  CREDIT
+  CASH
+}
+
 enum ContactRelation {
   FATHER
   MOTHER
@@ -251,22 +256,22 @@ model SellerVisit {
 }
 
 model Customer {
-  id           String    @id @default(cuid())
+  id            String    @id @default(cuid())
   /// +994XXXXXXXXX
-  phone        String    @unique
-  fullName     String
-  passwordHash String
+  phone         String    @unique
+  fullName      String
+  passwordHash  String
   /// Musterinin sonuncu daxil oldugu satici linki
-  sellerId     String?
-  seller       Seller?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  sellerId      String?
+  seller        Seller?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
   /// Admin musterini kocurende: bundan evvelki link kliki nezere alinmir
   sellerMovedAt DateTime?
-  isActive     Boolean   @default(true)
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  isActive      Boolean   @default(true)
+  failedLogins  Int       @default(0)
+  lockedUntil   DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   requests CreditRequest[]
 
@@ -284,7 +289,9 @@ model CreditRequest {
   sellerId   String?
   seller     Seller?  @relation(fields: [sellerId], references: [id], onDelete: SetNull)
 
-  status CreditRequestStatus @default(NEW)
+  status      CreditRequestStatus @default(NEW)
+  /// CASH sorğusunda vəsiqə, əlaqə nömrələri və müddət olmur
+  paymentType PaymentType         @default(CREDIT)
 
   firstName String
   lastName  String
@@ -293,16 +300,16 @@ model CreditRequest {
   address   String
 
   /// Gizli yaddasdaki fayl yolu (publik URL deyil)
-  idFrontPath String
-  idBackPath  String
+  idFrontPath String?
+  idBackPath  String?
 
   hasActiveDelay Boolean
   consentAt      DateTime
 
-  termMonths       Int
+  termMonths       Int?
   cashTotalQepik   Int
   creditTotalQepik Int
-  monthlyQepik     Int
+  monthlyQepik     Int?
 
   closeReason String?
   nextCallAt  DateTime?

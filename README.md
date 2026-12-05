@@ -78,8 +78,13 @@ daxilindəki brauzerdə açılan link adi brauzerə keçmir.
 
 ### Müştəri nə edir
 
-Baxır → səbətə əlavə edir (giriş tələb olunmur) → tamamlayanda daxil olur və ya
-qeydiyyatdan keçir (səbət itmir) → qısa addımlarla doldurur:
+Baxır → **Nağd** və ya **Kredit** seçir → səbətə əlavə edir (giriş tələb olunmur) →
+tamamlayanda daxil olur və ya qeydiyyatdan keçir (səbət itmir).
+
+**Nağd alışda** yalnız ad, soyad, əlaqə nömrəsi, ünvan (və razılıq) istənilir.
+Nağd sifarişlər kredit sorğuları ilə eyni siyahılarda “Nağd” nişanı ilə görünür.
+
+**Kreditdə** qısa addımlarla doldurur:
 
 - ad, soyad, öz telefonu, ünvan;
 - şəxsiyyət vəsiqəsinin **hər iki üzünün** şəkli;
@@ -177,7 +182,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 Miqrasiyalar `prisma/migrations` qovluğundadır:
 
 - `20261204070441_init` — ilkin (köhnə mağaza) sxemi;
-- `20261204090000_credit_requests` — kredit sistemi.
+- `20261204090000_credit_requests` — kredit sistemi;
+- `20261205000000_cash_orders` — nağd sifariş (alış növü).
 
 Serverdə yalnız `npx prisma migrate deploy` istifadə edin (`db push` yox).
 

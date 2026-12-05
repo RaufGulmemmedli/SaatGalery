@@ -286,7 +286,9 @@ export async function deleteRequestPermanently(
     }
 
     const files = await Promise.allSettled(
-      [current.idFrontPath, current.idBackPath].map((key) => deletePrivateDocument(key)),
+      [current.idFrontPath, current.idBackPath]
+        .filter((key) => key !== null)
+        .map((key) => deletePrivateDocument(key)),
     );
     const failed = files.filter((r) => r.status === "rejected");
     if (failed.length > 0) {

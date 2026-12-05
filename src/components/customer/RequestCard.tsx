@@ -1,9 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Watch } from "lucide-react";
-import type { CreditRequestStatus } from "@prisma/client";
+import type { CreditRequestStatus, PaymentType } from "@prisma/client";
 import { Badge } from "@/components/ui/Primitives";
-import { monthlyPlan, STATUS_LABELS, STATUSES_NEEDING_REASON } from "@/lib/credit";
+import {
+  creditSchedule,
+  PAYMENT_LABELS,
+  STATUS_LABELS,
+  STATUSES_NEEDING_REASON,
+} from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -13,14 +18,17 @@ export type AccountRequest = {
   status: CreditRequestStatus;
   createdAt: Date;
   phone: string;
-  termMonths: number;
+  paymentType: PaymentType;
+  termMonths: number | null;
   creditTotalQepik: number;
+  cashTotalQepik: number;
   closeReason: string | null;
   items: {
     id: string;
     brandName: string;
     modelName: string;
     imageUrl: string | null;
+    cashPriceQepik: number;
     creditPriceQepik: number;
     quantity: number;
     product: { slug: string; isActive: boolean } | null;
@@ -53,7 +61,10 @@ const dateFormat = new Intl.DateTimeFormat("az-AZ", {
 export function RequestCard({ request }: { request: AccountRequest }) {
   const closed = STATUSES_NEEDING_REASON.includes(request.status);
   const step = FLOW.indexOf(request.status);
-  const plan = monthlyPlan(request.creditTotalQepik, request.termMonths);
+  const plan = creditSchedule(request);
+  const cash = request.paymentType === "CASH";
+  const hint =
+    cash && request.status === "COMPLETED" ? "Sifariş rəsmiləşdirildi." : STATUS_HINTS[request.status];
 
   const tone = closed
     ? "danger"
@@ -66,7 +77,9 @@ export function RequestCard({ request }: { request: AccountRequest }) {
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-4 sm:p-5">
         <div>
           <h3 className="font-sans text-sm font-medium tabular-nums">{request.requestNo}</h3>
-          <p className="mt-1 text-xs text-muted">{dateFormat.format(request.createdAt)}</p>
+          <p className="mt-1 text-xs text-muted">
+            {dateFormat.format(request.createdAt)} · {PAYMENT_LABELS[request.paymentType]}
+          </p>
         </div>
         <Badge tone={tone} className="text-[0.6875rem]">
           {STATUS_LABELS[request.status]}
@@ -85,7 +98,7 @@ export function RequestCard({ request }: { request: AccountRequest }) {
             ))}
           </div>
         )}
-        <p className="text-sm leading-relaxed text-charcoal">{STATUS_HINTS[request.status]}</p>
+        <p className="text-sm leading-relaxed text-charcoal">{hint}</p>
         {closed && request.closeReason && (
           <p className="mt-2 break-words text-sm leading-relaxed text-red-700">
             Səbəb: {request.closeReason}
@@ -127,32 +140,39 @@ export function RequestCard({ request }: { request: AccountRequest }) {
                 <p className="mt-0.5 break-words text-sm text-ink">{item.modelName}</p>
               )}
               <p className="mt-1 text-xs tabular-nums text-muted">
-                {item.quantity} əd. × {formatAzn(item.creditPriceQepik)}
+                {item.quantity} əd. × {formatAzn(cash ? item.cashPriceQepik : item.creditPriceQepik)}
               </p>
             </div>
           </li>
         ))}
       </ul>
 
-      <dl className="grid grid-cols-2 gap-4 border-t border-line bg-sand/50 p-4 text-sm sm:grid-cols-3 sm:p-5">
-        <div>
-          <dt className="text-xs text-muted">Müddət</dt>
-          <dd className="mt-1 tabular-nums">{request.termMonths} ay</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">Aylıq ödəniş</dt>
-          <dd className="mt-1 font-medium tabular-nums">{formatAzn(plan.monthlyQepik)}</dd>
-          {plan.lastQepik !== plan.monthlyQepik && (
-            <dd className="mt-0.5 text-xs tabular-nums text-muted">
-              son ay: {formatAzn(plan.lastQepik)}
-            </dd>
-          )}
-        </div>
-        <div className="col-span-2 sm:col-span-1">
-          <dt className="text-xs text-muted">Kredit üzrə cəmi</dt>
-          <dd className="mt-1 tabular-nums">{formatAzn(request.creditTotalQepik)}</dd>
-        </div>
-      </dl>
+      {plan ? (
+        <dl className="grid grid-cols-2 gap-4 border-t border-line bg-sand/50 p-4 text-sm sm:grid-cols-3 sm:p-5">
+          <div>
+            <dt className="text-xs text-muted">Müddət</dt>
+            <dd className="mt-1 tabular-nums">{plan.months} ay</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Aylıq ödəniş</dt>
+            <dd className="mt-1 font-medium tabular-nums">{formatAzn(plan.monthlyQepik)}</dd>
+            {plan.lastQepik !== plan.monthlyQepik && (
+              <dd className="mt-0.5 text-xs tabular-nums text-muted">
+                son ay: {formatAzn(plan.lastQepik)}
+              </dd>
+            )}
+          </div>
+          <div className="col-span-2 sm:col-span-1">
+            <dt className="text-xs text-muted">Kredit üzrə cəmi</dt>
+            <dd className="mt-1 tabular-nums">{formatAzn(request.creditTotalQepik)}</dd>
+          </div>
+        </dl>
+      ) : (
+        <dl className="border-t border-line bg-sand/50 p-4 text-sm sm:p-5">
+          <dt className="text-xs text-muted">Nağd ödəniləcək məbləğ</dt>
+          <dd className="mt-1 font-medium tabular-nums">{formatAzn(request.cashTotalQepik)}</dd>
+        </dl>
+      )}
     </article>
   );
 }

@@ -57,8 +57,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const STEPS = [
   "Saatı səbətə əlavə edin — bunun üçün qeydiyyat lazım deyil.",
-  "Telefon nömrəniz və şifrə ilə daxil olub kredit sorğusunu doldurun. Şəxsiyyət vəsiqənizin hər iki üzünün şəkli və iki əlavə əlaqə nömrəsi lazım olacaq.",
-  "Satıcı sizə zəng edib şərtləri dəqiqləşdirəcək. Sorğunun statusunu “Hesabım” bölməsindən izləyə bilərsiniz.",
+  "Telefon nömrəniz və şifrə ilə daxil olun. Nağd alış üçün ad, soyad, əlaqə nömrəsi və ünvan kifayətdir; kredit üçün əlavə olaraq şəxsiyyət vəsiqənizin hər iki üzünün şəkli və iki əlaqə nömrəsi lazım olacaq.",
+  "Satıcı sizə zəng edib şərtləri dəqiqləşdirəcək. Statusu “Hesabım” bölməsindən izləyə bilərsiniz.",
 ];
 
 export default async function ProductPage({ params }: Props) {
@@ -219,7 +219,10 @@ export default async function ProductPage({ params }: Props) {
             </div>
 
             <div className="mt-6">
-              <CreditPlan creditPriceQepik={product.creditPriceQepik} />
+              <CreditPlan
+                priceQepik={product.priceQepik}
+                creditPriceQepik={product.creditPriceQepik}
+              />
             </div>
 
             <p className="mt-6 flex flex-wrap items-center gap-2 font-sans text-xs uppercase tracking-[0.16em]">

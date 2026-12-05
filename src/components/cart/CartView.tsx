@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/store/cart";
 import { ProductImage, seedFromSlug } from "@/components/product/ProductImage";
-import { CartTotals, TermPicker } from "@/components/cart/CreditSummary";
+import { CartTotals, PaymentPicker } from "@/components/cart/CreditSummary";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, Skeleton } from "@/components/ui/Primitives";
@@ -92,14 +92,14 @@ export function CartView() {
 
       <aside className="lg:sticky lg:top-28 lg:self-start">
         <div className="border border-line bg-cream p-5 sm:p-7">
-          <TermPicker lines={lines} />
+          <PaymentPicker lines={lines} />
           <CartTotals lines={lines} className="mt-5" />
 
           <ButtonLink href="/checkout" prefetch={false} size="lg" className="mt-6 w-full">
-            Sorğuya keç
+            Rəsmiləşdirməyə keç
           </ButtonLink>
           <p className="mt-3 text-center font-sans text-xs leading-relaxed text-muted">
-            Kredit sorğusu üçün telefon nömrənizlə daxil olmaq lazımdır. Səbətiniz yadda qalacaq.
+            Rəsmiləşdirmək üçün telefon nömrənizlə daxil olmaq lazımdır. Səbətiniz yadda qalacaq.
           </p>
           <ButtonLink href="/shop" variant="ghost" size="sm" className="mt-2 w-full">
             {t.cart.continueShopping}

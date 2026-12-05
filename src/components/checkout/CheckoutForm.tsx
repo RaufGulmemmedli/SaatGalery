@@ -3,11 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { PaymentType } from "@prisma/client";
 import { AlertCircle, Check, ChevronDown, Loader2, ShoppingBag } from "lucide-react";
 import { cartCreditTotal, cartSubtotal, useCart, type CartLine } from "@/store/cart";
 import { submitCreditRequest } from "@/server/actions/credit-request";
 import { syncCart } from "@/components/cart/sync-cart";
-import { CartTotals, TermPicker, useCartTerm } from "@/components/cart/CreditSummary";
+import {
+  CartTotals,
+  PaymentToggle,
+  TermPicker,
+  useCartPayment,
+  useCartTerm,
+} from "@/components/cart/CreditSummary";
 import { ProductImage, seedFromSlug } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Checkbox, Field, FieldError, Input, Radio, Select, Textarea } from "@/components/ui/Field";
@@ -50,8 +57,9 @@ const CONTROL = "text-base";
 type FormError = { message: string; login?: boolean; account?: boolean; cart?: boolean };
 
 /** Ekranda göstərilən səbətlə yaddaşdakını müqayisə etmək üçün */
-function cartSignature(lines: CartLine[], term: number): string {
+function cartSignature(lines: CartLine[], term: number, payment: PaymentType): string {
   return JSON.stringify([
+    payment,
     term,
     lines.map((l) => [l.slug, l.quantity, l.priceQepik, l.creditPriceQepik]),
   ]);
@@ -62,6 +70,8 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
   const lines = useCart((s) => s.lines);
   const removeSubmitted = useCart((s) => s.removeSubmitted);
   const term = useCartTerm();
+  const payment = useCartPayment();
+  const cash = payment === "CASH";
 
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState<Step>(1);
@@ -80,8 +90,8 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
   const unwound = useRef(false);
   const pickSeq = useRef({ idFront: 0, idBack: 0 });
   const topRef = useRef<HTMLDivElement>(null);
-  const latest = useRef({ draft, photos, consent, step });
-  latest.current = { draft, photos, consent, step };
+  const latest = useRef({ draft, photos, consent, step, payment });
+  latest.current = { draft, photos, consent, step, payment };
 
   useEffect(() => {
     setDraft(loadDraft(customer));
@@ -108,7 +118,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
     const onPop = (e: PopStateEvent) => {
       if (done.current) return;
       const wanted = Number((e.state as { sgStep?: number } | null)?.sgStep ?? 1);
-      const { draft: d, photos: p, consent: c, step: current } = latest.current;
+      const { draft: d, photos: p, consent: c, step: current, payment: pay } = latest.current;
       // Göndəriş gedərkən addım dəyişmir — tarixçə də yerinə qaytarılır
       if (submitting.current) {
         if (window.location.pathname === "/checkout") {
@@ -120,8 +130,8 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
       }
       let target: Step = 1;
       while (
-        target < Math.min(3, wanted) &&
-        Object.keys(validateStep(target, d, p, c, customer.phone)).length === 0
+        target < Math.min(pay === "CASH" ? 1 : 3, wanted) &&
+        Object.keys(validateStep(target, d, p, c, customer.phone, pay)).length === 0
       ) {
         target = (target + 1) as Step;
       }
@@ -130,6 +140,18 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [customer.phone]);
+
+  // Alış növü dəyişəndə (səbət panelindən də ola bilər) razılıq mətni başqadır
+  useEffect(() => {
+    setConsent(false);
+    setErrors({});
+  }, [payment]);
+
+  // Nağd alışın addımı birdir
+  useEffect(() => {
+    if (cash && step !== 1) goTo(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cash, step]);
 
   // Göndəriş gedərkən səhifəni bağlamaq və ya yeniləmək istəsə, brauzer soruşsun
   useEffect(() => {
@@ -225,7 +247,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
   }
 
   function next() {
-    const found = validateStep(step, draft, photos, consent, customer.phone);
+    const found = validateStep(step, draft, photos, consent, customer.phone, payment);
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length) {
@@ -244,20 +266,20 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
       scrollToTop();
       return;
     }
-    goTo(Math.min(...keys.map(stepOfError)) as Step);
+    goTo(cash ? 1 : (Math.min(...keys.map(stepOfError)) as Step));
     scrollToError();
   }
 
   async function submit() {
     if (submitting.current) return;
 
-    const found: FieldErrors = {
-      ...validateStep(1, draft, photos, consent, customer.phone),
-      ...validateStep(2, draft, photos, consent, customer.phone),
-      ...validateStep(3, draft, photos, consent, customer.phone),
-    };
+    const steps: Step[] = cash ? [1] : [1, 2, 3];
+    const found: FieldErrors = Object.assign(
+      {},
+      ...steps.map((s) => validateStep(s, draft, photos, consent, customer.phone, payment)),
+    );
     setFormError(null);
-    if (Object.keys(found).length || !photos.idFront || !photos.idBack) {
+    if (Object.keys(found).length || (!cash && (!photos.idFront || !photos.idBack))) {
       showErrors(found);
       return;
     }
@@ -273,7 +295,8 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
     await useCart.persist?.rehydrate();
     const cart = useCart.getState();
     const cartTerm = isCreditTerm(cart.termMonths) ? cart.termMonths : DEFAULT_TERM;
-    if (cartSignature(cart.lines, cartTerm) !== cartSignature(lines, term)) {
+    const cartPayment: PaymentType = cart.payment === "CASH" ? "CASH" : "CREDIT";
+    if (cartSignature(cart.lines, cartTerm, cartPayment) !== cartSignature(lines, term, payment)) {
       submitting.current = false;
       setFormError({
         message: "Səbət dəyişib. Siyahını yoxlayıb “Göndər” düyməsini yenidən basın.",
@@ -290,21 +313,24 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
     body.set(
       "data",
       JSON.stringify({
+        paymentType: payment,
         firstName: draft.firstName,
         lastName: draft.lastName,
         phone: draft.phone,
         address: draft.address,
-        contacts: draft.contacts,
-        hasActiveDelay: draft.hasActiveDelay,
+        ...(cash
+          ? {}
+          : { contacts: draft.contacts, hasActiveDelay: draft.hasActiveDelay, termMonths: term }),
         consent,
-        termMonths: term,
         items: lines.map((l) => ({ slug: l.slug, quantity: l.quantity })),
         expectedCashTotalQepik: cartSubtotal(lines),
         expectedCreditTotalQepik: cartCreditTotal(lines),
       }),
     );
-    body.set("idFront", photos.idFront);
-    body.set("idBack", photos.idBack);
+    if (!cash && photos.idFront && photos.idBack) {
+      body.set("idFront", photos.idFront);
+      body.set("idBack", photos.idBack);
+    }
 
     try {
       const result = await submitCreditRequest(body);
@@ -343,7 +369,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (step < 3) {
+    if (!cash && step < 3) {
       if (!busy.idFront && !busy.idBack) next();
     } else {
       void submit();
@@ -353,7 +379,8 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
   if (submitted || done.current) {
     return (
       <p className="flex items-center justify-center gap-3 py-20 font-sans text-sm text-muted" role="status">
-        <Loader2 size={18} className="animate-spin" /> Sorğunuz qəbul edildi, yönləndirilir…
+        <Loader2 size={18} className="animate-spin" /> {cash ? "Sifarişiniz" : "Sorğunuz"} qəbul edildi,
+        yönləndirilir…
       </p>
     );
   }
@@ -364,18 +391,30 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
     return (
       <EmptyState
         title={t.cart.empty}
-        body={formError?.message ?? "Kredit sorğusu göndərmək üçün əvvəlcə səbətə saat əlavə edin."}
+        body={formError?.message ?? "Sifariş vermək üçün əvvəlcə səbətə saat əlavə edin."}
         icon={<ShoppingBag size={28} strokeWidth={1} />}
         action={<ButtonLink href="/shop">{t.cart.emptyCta}</ButtonLink>}
       />
     );
   }
 
-  const preparing = busy.idFront || busy.idBack;
+  const preparing = !cash && (busy.idFront || busy.idBack);
+  const lastStep = cash || step === 3;
 
   return (
     <div ref={topRef} data-checkout className="scroll-mt-24">
-      <ol className="mb-6 grid grid-cols-3 gap-2" aria-label="Addımlar">
+      {step === 1 && (
+        <fieldset disabled={pending} className="mb-6 min-w-0">
+          <PaymentToggle />
+          <p className="mt-2 font-sans text-xs leading-relaxed text-muted">
+            {cash
+              ? "Nağd alış üçün ad, soyad, əlaqə nömrəsi və ünvan kifayətdir."
+              : "Kredit üçün 3 qısa addım var. Şəxsiyyət vəsiqənizi yanınızda saxlayın."}
+          </p>
+        </fieldset>
+      )}
+
+      <ol className={cn("mb-6 grid grid-cols-3 gap-2", cash && "hidden")} aria-label="Addımlar">
         {STEPS.map((s) => (
           <li
             key={s.step}
@@ -484,7 +523,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
                 />
               </Field>
 
-              <div>
+              <div className={cash ? "hidden" : undefined}>
                 <p className="font-sans text-sm text-ink">Şəxsiyyət vəsiqəsinin şəkilləri</p>
                 <p className="mb-3 mt-1 font-sans text-xs leading-relaxed text-muted">
                   Hər iki üzü işıqlı yerdə, bütün yazılar oxunacaq şəkildə çəkin. Şəkillər gizli
@@ -518,7 +557,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
             </div>
           )}
 
-          {step === 2 && (
+          {!cash && step === 2 && (
             <div className="flex flex-col gap-6">
               <p className="font-sans text-sm leading-relaxed text-muted">
                 Sizinlə əlaqə alınmasa zəng edə biləcəyimiz iki yaxın adamın məlumatını yazın.
@@ -586,7 +625,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
             </div>
           )}
 
-          {step === 3 && (
+          {!cash && step === 3 && (
             <div className="flex flex-col gap-6">
               <fieldset data-invalid={errors.hasActiveDelay ? "true" : undefined} tabIndex={-1}>
                 <legend className="mb-3 font-sans text-sm text-ink">
@@ -614,39 +653,11 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
                 <FieldError>{errors.hasActiveDelay}</FieldError>
               </fieldset>
 
-              <section className="border border-line bg-cream p-4" aria-label="Seçilmiş saatlar">
-                <ul className="flex flex-col gap-4">
-                  {lines.map((line) => (
-                    <li key={line.slug} className="flex gap-3">
-                      <div className="relative h-16 w-14 shrink-0 overflow-hidden bg-sand">
-                        <ProductImage
-                          src={line.image}
-                          alt={`${line.brandName} ${line.model}`}
-                          dialColor={line.dialColor}
-                          caseMaterial={line.caseMaterial}
-                          seed={seedFromSlug(line.slug)}
-                          sizes="56px"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="label-muted">{line.brandName}</p>
-                        <p className="truncate font-sans text-sm text-ink">{line.model}</p>
-                        <p className="font-sans text-xs tabular-nums text-muted">
-                          {line.quantity} × {formatAzn(line.creditPriceQepik)} (kreditlə)
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                {!pending && (
-                  <Link href="/cart" className="mt-3 inline-block font-sans text-xs text-gold-deep underline">
-                    Səbəti dəyiş
-                  </Link>
-                )}
+              <OrderItems lines={lines} pending={pending}>
                 <TermPicker lines={lines} className="mt-4" />
                 <CartTotals lines={lines} className="mt-4" />
                 <FieldError>{errors.items ?? errors.termMonths}</FieldError>
-              </section>
+              </OrderItems>
 
               <section className="border border-line bg-cream p-4 font-sans text-sm" aria-label="Məlumatlarınız">
                 <ReviewHead title="Şəxsi məlumat" onEdit={() => goTo(1)} />
@@ -667,31 +678,38 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
                 </div>
               </section>
 
-              <div data-invalid={errors.consent ? "true" : undefined} tabIndex={-1}>
-                <Checkbox
-                  id="consent"
-                  checked={consent}
-                  onChange={(e) => {
-                    setConsent(e.target.checked);
-                    dropError("consent");
-                  }}
-                  className="items-start"
-                  label="Şəxsi məlumatlarımın, o cümlədən vəsiqə şəkillərinin və göstərdiyim əlaqə nömrələrinin kredit sorğusuna baxılması üçün emal edilməsinə razıyam."
-                />
-                <Link
-                  href="/privacy"
-                  target="_blank"
-                  className="ml-7 mt-1 inline-block font-sans text-xs text-gold-deep underline"
-                >
-                  Məxfilik siyasəti
-                </Link>
-                <FieldError>{errors.consent}</FieldError>
-              </div>
+              <Consent
+                checked={consent}
+                error={errors.consent}
+                label="Şəxsi məlumatlarımın, o cümlədən vəsiqə şəkillərinin və göstərdiyim əlaqə nömrələrinin kredit sorğusuna baxılması üçün emal edilməsinə razıyam."
+                onChange={(value) => {
+                  setConsent(value);
+                  dropError("consent");
+                }}
+              />
+            </div>
+          )}
+
+          {cash && (
+            <div className="mt-6 flex flex-col gap-6">
+              <OrderItems lines={lines} cash pending={pending}>
+                <CartTotals lines={lines} className="mt-4" />
+                <FieldError>{errors.items}</FieldError>
+              </OrderItems>
+              <Consent
+                checked={consent}
+                error={errors.consent}
+                label="Şəxsi məlumatlarımın sifarişimin rəsmiləşdirilməsi üçün emal edilməsinə razıyam."
+                onChange={(value) => {
+                  setConsent(value);
+                  dropError("consent");
+                }}
+              />
             </div>
           )}
 
           <div className="mt-8 flex gap-3">
-            {step > 1 && (
+            {!cash && step > 1 && (
               <Button
                 type="button"
                 variant="outline"
@@ -709,28 +727,110 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
             )}
             {/* `key` — brauzer "Davam et" klikini yeni "Göndər" düyməsinə ötürməsin */}
             <Button
-              key={step === 3 ? "send" : "next"}
+              key={lastStep ? "send" : "next"}
               type="submit"
               size="lg"
               disabled={pending || preparing}
               className="flex-1 px-4"
             >
               {pending && <Loader2 size={16} className="animate-spin" />}
-              {step < 3 ? "Davam et" : pending ? t.checkout.submitting : "Göndər"}
+              {!lastStep ? "Davam et" : pending ? t.checkout.submitting : "Göndər"}
             </Button>
           </div>
-          {step === 3 && (
+          {lastStep && (
             <p className="mt-3 text-center font-sans text-xs leading-relaxed text-muted">
-              Bu, kredit sorğusudur — indi heç bir ödəniş alınmır.
+              {cash
+                ? "İndi saytda ödəniş alınmır — satıcı zəng edib sifarişi rəsmiləşdirəcək."
+                : "Bu, kredit sorğusudur — indi heç bir ödəniş alınmır."}
             </p>
           )}
         </fieldset>
         {pending && (
           <p role="status" className="mt-3 text-center font-sans text-sm leading-relaxed text-ink">
-            Sorğu və şəkillər göndərilir. Səhifəni bağlamayın və yeniləməyin.
+            {cash ? "Sifariş" : "Sorğu və şəkillər"} göndərilir. Səhifəni bağlamayın və yeniləməyin.
           </p>
         )}
       </form>
+    </div>
+  );
+}
+
+/** Seçilmiş saatlar; qiymət alış növünə uyğun göstərilir */
+function OrderItems({
+  lines,
+  cash = false,
+  pending,
+  children,
+}: {
+  lines: CartLine[];
+  cash?: boolean;
+  pending: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="border border-line bg-cream p-4" aria-label="Seçilmiş saatlar">
+      <ul className="flex flex-col gap-4">
+        {lines.map((line) => (
+          <li key={line.slug} className="flex gap-3">
+            <div className="relative h-16 w-14 shrink-0 overflow-hidden bg-sand">
+              <ProductImage
+                src={line.image}
+                alt={`${line.brandName} ${line.model}`}
+                dialColor={line.dialColor}
+                caseMaterial={line.caseMaterial}
+                seed={seedFromSlug(line.slug)}
+                sizes="56px"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="label-muted">{line.brandName}</p>
+              <p className="truncate font-sans text-sm text-ink">{line.model}</p>
+              <p className="font-sans text-xs tabular-nums text-muted">
+                {line.quantity} × {formatAzn(cash ? line.priceQepik : line.creditPriceQepik)}{" "}
+                {cash ? "(nağd)" : "(kreditlə)"}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {!pending && (
+        <Link href="/cart" className="mt-3 inline-block font-sans text-xs text-gold-deep underline">
+          Səbəti dəyiş
+        </Link>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function Consent({
+  checked,
+  error,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  error?: string;
+  label: string;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div data-invalid={error ? "true" : undefined} tabIndex={-1}>
+      <Checkbox
+        id="consent"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="items-start"
+        label={label}
+      />
+      <Link
+        href="/privacy"
+        target="_blank"
+        className="ml-7 mt-1 inline-block font-sans text-xs text-gold-deep underline"
+      >
+        Məxfilik siyasəti
+      </Link>
+      <FieldError>{error}</FieldError>
     </div>
   );
 }

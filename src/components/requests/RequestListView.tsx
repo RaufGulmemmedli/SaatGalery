@@ -3,7 +3,7 @@ import { AlertTriangle, Copy, Download, Phone, PhoneCall } from "lucide-react";
 import { Pagination } from "@/components/shop/Pagination";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Checkbox, Input, Select } from "@/components/ui/Field";
-import { monthlyPlan, REQUEST_STATUSES, STATUS_LABELS } from "@/lib/credit";
+import { creditSchedule, PAYMENT_LABELS, REQUEST_STATUSES, STATUS_LABELS } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { filterParams, type RequestFilters } from "@/server/credit/filters";
@@ -61,7 +61,7 @@ export function RequestListView({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-light">
-            {admin ? "Kredit sorğuları" : "Sorğularım"}
+            {admin ? "Sorğular" : "Sorğularım"}
           </h1>
           <p className="mt-1 font-sans text-xs text-muted">{data.total} sorğu</p>
         </div>
@@ -188,7 +188,7 @@ export function RequestListView({
             const first = r.items[0];
             const more = r.items.length - 1;
             const due = r.nextCallAt && r.nextCallAt.getTime() <= now;
-            const { lastQepik } = monthlyPlan(r.creditTotalQepik, r.termMonths);
+            const plan = creditSchedule(r);
             return (
               <li
                 key={r.id}
@@ -222,9 +222,16 @@ export function RequestListView({
                       </p>
                     )}
                     <p className="mt-0.5 tabular-nums text-muted">
-                      {formatAzn(r.creditTotalQepik)} · {r.termMonths} ay ×{" "}
-                      {formatAzn(r.monthlyQepik)}
-                      {lastQepik !== r.monthlyQepik && ` (son ay ${formatAzn(lastQepik)})`}
+                      {plan ? (
+                        <>
+                          {formatAzn(r.creditTotalQepik)} · {plan.months} ay ×{" "}
+                          {formatAzn(plan.monthlyQepik)}
+                          {plan.lastQepik !== plan.monthlyQepik &&
+                            ` (son ay ${formatAzn(plan.lastQepik)})`}
+                        </>
+                      ) : (
+                        <>{formatAzn(r.cashTotalQepik)} · nağd</>
+                      )}
                     </p>
                   </div>
                   <a
@@ -237,6 +244,9 @@ export function RequestListView({
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
+                  <Chip className={plan ? undefined : "border-emerald-600/40 bg-emerald-50 text-emerald-800"}>
+                    {PAYMENT_LABELS[r.paymentType]}
+                  </Chip>
                   {r.hasActiveDelay && (
                     <Chip className="border-red-600/40 bg-red-50 text-red-700">
                       <AlertTriangle size={11} /> Aktiv gecikmə

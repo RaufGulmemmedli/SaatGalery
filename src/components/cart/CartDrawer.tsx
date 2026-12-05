@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ShoppingBag, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCart, cartCount, cartCreditTotal } from "@/store/cart";
+import { useCart, cartCount, cartCreditTotal, cartSubtotal } from "@/store/cart";
 import { ProductImage, seedFromSlug } from "@/components/product/ProductImage";
-import { CartTotals, TermPicker, useCartTerm } from "@/components/cart/CreditSummary";
+import { CartTotals, PaymentPicker, useCartPayment, useCartTerm } from "@/components/cart/CreditSummary";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/Primitives";
@@ -22,6 +22,7 @@ export function CartDrawer() {
   const lines = useCart((s) => s.lines);
   const remove = useCart((s) => s.remove);
   const term = useCartTerm();
+  const cash = useCartPayment() === "CASH";
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -159,22 +160,24 @@ export function CartDrawer() {
                   </ul>
 
                   <div className="py-5">
-                    <TermPicker lines={lines} />
+                    <PaymentPicker lines={lines} />
                     <CartTotals lines={lines} className="mt-4" />
                   </div>
                 </div>
 
                 <footer className="border-t border-line px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
                   <p className="mb-3 flex items-baseline justify-between gap-3 font-sans text-sm">
-                    <span className="text-muted">{term} ay, ayda</span>
-                    <span className="font-medium tabular-nums text-gold-deep">{formatAzn(monthly)}</span>
+                    <span className="text-muted">{cash ? "Nağd" : `${term} ay, ayda`}</span>
+                    <span className="font-medium tabular-nums text-gold-deep">
+                      {formatAzn(cash ? cartSubtotal(lines) : monthly)}
+                    </span>
                   </p>
                   <div className="flex gap-2.5">
                     <ButtonLink href="/cart" variant="outline" onClick={close} className="px-4">
                       {t.cart.title}
                     </ButtonLink>
                     <ButtonLink href="/checkout" prefetch={false} onClick={close} className="flex-1">
-                      Sorğuya keç
+                      {cash ? "Sifarişə keç" : "Sorğuya keç"}
                     </ButtonLink>
                   </div>
                 </footer>

@@ -37,7 +37,7 @@ export async function GET(
     if (!admin && !seller) return deny("Daxil olun.", 401);
 
     const select = { id: true, idFrontPath: true, idBackPath: true } as const;
-    let record: { id: string; idFrontPath: string; idBackPath: string } | null = null;
+    let record: { id: string; idFrontPath: string | null; idBackPath: string | null } | null = null;
     let viewer: { actorKind: "ADMIN" | "SELLER"; actorId: string; actorName: string } | null = null;
 
     if (admin && can(admin.role, "request.documents")) {
@@ -56,6 +56,7 @@ export async function GET(
     if (!record || !viewer) return deny("Tapılmadı.", 404);
 
     const key = side === "front" ? record.idFrontPath : record.idBackPath;
+    if (!key) return deny("Bu sifarişdə sənəd yoxdur.", 404);
     const document = await readPrivateDocument(key);
     if (!document) return deny("Fayl tapılmadı.", 404);
 

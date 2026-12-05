@@ -2,7 +2,8 @@
  * Kredit formasının klient tərəfdəki vəziyyəti və addım-addım yoxlanması.
  * Server (`submitCreditRequest`) hər şeyi yenidən yoxlayır — bu yalnız rahatlıqdır.
  */
-import { creditContactSchema, creditRequestSchema, type FieldErrors } from "@/lib/validators";
+import type { PaymentType } from "@prisma/client";
+import { cashOrderSchema, creditContactSchema, type FieldErrors } from "@/lib/validators";
 import { normalizePhone } from "@/lib/utils";
 
 export type Step = 1 | 2 | 3;
@@ -136,14 +137,25 @@ export function validateStep(
   photos: Photos,
   consent: boolean,
   accountPhone: string,
+  payment: PaymentType,
 ): FieldErrors {
   const errors: FieldErrors = {};
+  const cash = payment === "CASH";
 
   if (step === 1) {
     for (const key of ["firstName", "lastName", "phone", "address"] as const) {
-      const result = creditRequestSchema.shape[key].safeParse(draft[key]);
+      const result = cashOrderSchema.shape[key].safeParse(draft[key]);
       if (!result.success) errors[key] = result.error.issues[0].message;
     }
+  }
+
+  // Nağd alış bir addımdır: əsas sahələr və razılıq
+  if (cash) {
+    if (step === 1 && !consent) errors.consent = "Davam etmək üçün razılıq verin.";
+    return errors;
+  }
+
+  if (step === 1) {
     if (!photos.idFront) errors.idFront = "Vəsiqənin ön üzünün şəklini əlavə edin.";
     if (!photos.idBack) errors.idBack = "Vəsiqənin arxa üzünün şəklini əlavə edin.";
   }

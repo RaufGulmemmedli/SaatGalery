@@ -5,11 +5,11 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { getCustomer } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { STATUS_LABELS, monthlyPlan } from "@/lib/credit";
+import { STATUS_LABELS, creditSchedule } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
 
 export const metadata: Metadata = {
-  title: "Sorğunuz qəbul edildi",
+  title: "Qəbul edildi",
   robots: { index: false, follow: false },
 };
 
@@ -33,14 +33,17 @@ export default async function CheckoutSuccessPage({
       requestNo: true,
       status: true,
       phone: true,
+      paymentType: true,
       termMonths: true,
       creditTotalQepik: true,
+      cashTotalQepik: true,
       items: { select: { id: true, brandName: true, modelName: true, quantity: true } },
     },
   });
   if (!request) notFound();
 
-  const plan = monthlyPlan(request.creditTotalQepik, request.termMonths);
+  const plan = creditSchedule(request);
+  const cash = request.paymentType === "CASH";
 
   return (
     <Container narrow className="flex min-h-[70svh] flex-col items-center pb-20 pt-32 text-center">
@@ -48,16 +51,18 @@ export default async function CheckoutSuccessPage({
         <Check size={26} strokeWidth={1.2} />
       </span>
 
-      <h1 className="text-[clamp(1.9rem,4.4vw,3rem)]">Sorğunuz qəbul edildi</h1>
+      <h1 className="text-[clamp(1.9rem,4.4vw,3rem)]">
+        {cash ? "Sifarişiniz qəbul edildi" : "Sorğunuz qəbul edildi"}
+      </h1>
 
       <p className="mt-4 max-w-md font-sans text-sm leading-relaxed text-muted">
         Satıcımız <span className="whitespace-nowrap text-ink">{request.phone}</span> nömrəsinə zəng
-        edəcək. Sorğunun vəziyyətini hesabınızdan izləyə bilərsiniz.
+        edəcək. {cash ? "Sifarişin" : "Sorğunun"} vəziyyətini hesabınızdan izləyə bilərsiniz.
       </p>
 
       <div className="mt-8 w-full max-w-md border border-line bg-cream p-5 text-left font-sans text-sm">
         <div className="mb-4 border-b border-line pb-4 text-center">
-          <p className="label-muted">Sorğu nömrəsi</p>
+          <p className="label-muted">{cash ? "Sifariş nömrəsi" : "Sorğu nömrəsi"}</p>
           <p className="mt-2 break-all font-display text-2xl font-light tracking-[0.06em] text-gold-deep">
             {request.requestNo}
           </p>
@@ -79,18 +84,27 @@ export default async function CheckoutSuccessPage({
             <dt className="text-muted">Status</dt>
             <dd className="text-ink">{STATUS_LABELS[request.status]}</dd>
           </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">Kredit yekunu</dt>
-            <dd className="tabular-nums text-ink">{formatAzn(request.creditTotalQepik)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">Aylıq ödəniş ({request.termMonths} ay)</dt>
-            <dd className="tabular-nums text-gold-deep">{formatAzn(plan.monthlyQepik)}</dd>
-          </div>
-          {plan.lastQepik !== plan.monthlyQepik && (
+          {plan ? (
+            <>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Kredit yekunu</dt>
+                <dd className="tabular-nums text-ink">{formatAzn(request.creditTotalQepik)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Aylıq ödəniş ({plan.months} ay)</dt>
+                <dd className="tabular-nums text-gold-deep">{formatAzn(plan.monthlyQepik)}</dd>
+              </div>
+              {plan.lastQepik !== plan.monthlyQepik && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Sonuncu ay</dt>
+                  <dd className="tabular-nums text-ink">{formatAzn(plan.lastQepik)}</dd>
+                </div>
+              )}
+            </>
+          ) : (
             <div className="flex justify-between gap-3">
-              <dt className="text-muted">Sonuncu ay</dt>
-              <dd className="tabular-nums text-ink">{formatAzn(plan.lastQepik)}</dd>
+              <dt className="text-muted">Nağd ödəniləcək</dt>
+              <dd className="tabular-nums text-gold-deep">{formatAzn(request.cashTotalQepik)}</dd>
             </div>
           )}
         </dl>

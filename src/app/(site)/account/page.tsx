@@ -31,8 +31,10 @@ export default async function AccountPage() {
       status: true,
       createdAt: true,
       phone: true,
+      paymentType: true,
       termMonths: true,
       creditTotalQepik: true,
+      cashTotalQepik: true,
       closeReason: true,
       items: {
         select: {
@@ -40,6 +42,7 @@ export default async function AccountPage() {
           brandName: true,
           modelName: true,
           imageUrl: true,
+          cashPriceQepik: true,
           creditPriceQepik: true,
           quantity: true,
           product: { select: { slug: true, isActive: true } },
@@ -68,7 +71,7 @@ export default async function AccountPage() {
         {requests.length === 0 ? (
           <EmptyState
             title="Hələ sorğunuz yoxdur"
-            body="Saat seçib səbətə əlavə edin və kredit sorğusu göndərin. Statusunu burada izləyəcəksiniz."
+            body="Saat seçib səbətə əlavə edin, nağd sifariş və ya kredit sorğusu göndərin. Statusunu burada izləyəcəksiniz."
             icon={<ClipboardList size={28} strokeWidth={1} />}
             action={<ButtonLink href="/shop">Saatlara bax</ButtonLink>}
           />

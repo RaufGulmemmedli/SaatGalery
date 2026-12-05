@@ -38,7 +38,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="az">
-      <body className="min-h-screen antialiased">{children}</body>
+      {/* Bəzi brauzer əlavələri React yüklənməzdən əvvəl <body>-yə öz atributunu yazır.
+          Yalnız bu teqin atribut fərqi susdurulur, daxilindəki səhifəyə təsir etmir. */}
+      <body className="min-h-screen antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

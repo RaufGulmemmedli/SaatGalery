@@ -41,8 +41,10 @@ export function RequestList({
               <span className="tabular-nums">{r.requestNo}</span> · {formatBakuDateTime(r.createdAt)}
             </p>
             <p className="mt-0.5 font-sans text-xs text-muted">
-              <span className="tabular-nums text-ink">{formatAzn(r.creditTotalQepik)}</span> ·{" "}
-              {r.termMonths} ay
+              <span className="tabular-nums text-ink">
+                {formatAzn(r.paymentType === "CASH" ? r.cashTotalQepik : r.creditTotalQepik)}
+              </span>{" "}
+              · {r.paymentType === "CASH" ? "Nağd" : `Kredit, ${r.termMonths} ay`}
               {showSeller && <> · {r.seller?.fullName ?? "Təyin edilməyib"}</>}
             </p>
             {r.hasActiveDelay && (

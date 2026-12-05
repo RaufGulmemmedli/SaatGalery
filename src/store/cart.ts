@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import type { PaymentType } from "@prisma/client";
 import { shopConfig } from "@/lib/config";
 import { DEFAULT_TERM, type CreditTerm } from "@/lib/credit";
 
@@ -37,6 +38,8 @@ export type FreshCartLine = Pick<
 type CartState = {
   lines: CartLine[];
   termMonths: CreditTerm;
+  /** Nağd, yoxsa kreditlə alınır */
+  payment: PaymentType;
   isOpen: boolean;
   lastAddedSlug: string | null;
 
@@ -44,6 +47,7 @@ type CartState = {
   close: () => void;
   toggle: () => void;
   setTerm: (term: CreditTerm) => void;
+  setPayment: (payment: PaymentType) => void;
 
   add: (item: CartItemInput, quantity?: number) => void;
   remove: (slug: string) => void;
@@ -70,6 +74,7 @@ export const useCart = create<CartState>()(
     (set, get) => ({
       lines: [],
       termMonths: DEFAULT_TERM,
+      payment: "CREDIT",
       isOpen: false,
       lastAddedSlug: null,
 
@@ -77,6 +82,7 @@ export const useCart = create<CartState>()(
       close: () => set({ isOpen: false }),
       toggle: () => set((s) => ({ isOpen: !s.isOpen })),
       setTerm: (termMonths) => set({ termMonths }),
+      setPayment: (payment) => set({ payment }),
 
       add: (item, quantity = 1) => {
         const lines = [...get().lines];
@@ -146,7 +152,11 @@ export const useCart = create<CartState>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ lines: state.lines, termMonths: state.termMonths }),
+      partialize: (state) => ({
+        lines: state.lines,
+        termMonths: state.termMonths,
+        payment: state.payment,
+      }),
       version: 1,
     },
   ),

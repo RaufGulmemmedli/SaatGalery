@@ -147,23 +147,29 @@ export const creditContactSchema = z.object({
   relation: z.enum(CONTACT_RELATIONS, { message: "Bu şəxsin sizə kim olduğunu seçin." }),
 });
 
+/** Nağd alış: yalnız ad, soyad, nömrə, ünvan (üstəgəl razılıq və səbət). */
+export const cashOrderSchema = z.object({
+  firstName: trimmed(60).min(2, t.errors.tooShort(2)),
+  lastName: trimmed(60).min(2, t.errors.tooShort(2)),
+  phone: phoneNumberSchema,
+  address: trimmed(400).min(5, t.errors.tooShort(5)),
+  consent: z.literal(true, { message: "Davam etmək üçün razılıq verin." }),
+  items: z
+    .array(cartLineSchema)
+    .min(1, "Səbət boşdur.")
+    .max(20, "Bir sorğuda ən çox 20 model ola bilər."),
+});
+
+export type CashOrderInput = z.infer<typeof cashOrderSchema>;
+
 /** Vəsiqə şəkilləri FormData-da ayrıca fayl kimi gəlir (idFront, idBack). */
-export const creditRequestSchema = z
-  .object({
-    firstName: trimmed(60).min(2, t.errors.tooShort(2)),
-    lastName: trimmed(60).min(2, t.errors.tooShort(2)),
-    phone: phoneNumberSchema,
-    address: trimmed(400).min(5, t.errors.tooShort(5)),
+export const creditRequestSchema = cashOrderSchema
+  .extend({
     contacts: z.array(creditContactSchema).length(2, "İki əlavə nömrə mütləqdir."),
     hasActiveDelay: z.enum(["yes", "no"], { message: "Bəli və ya Xeyr seçin." }),
-    consent: z.literal(true, { message: "Davam etmək üçün razılıq verin." }),
     termMonths: z.coerce
       .number()
       .refine((n) => (CREDIT_TERMS as readonly number[]).includes(n), "Kredit müddətini seçin."),
-    items: z
-      .array(cartLineSchema)
-      .min(1, "Səbət boşdur.")
-      .max(20, "Bir sorğuda ən çox 20 model ola bilər."),
   })
   .superRefine((d, ctx) => {
     const seen = new Set([d.phone]);

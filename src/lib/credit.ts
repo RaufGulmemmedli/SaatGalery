@@ -2,7 +2,7 @@
  * Kredit məntiqi — klient və server üçün ortaq (yan təsirsiz).
  * Bütün məbləğlər qəpiklədir.
  */
-import type { ContactRelation, CreditRequestStatus } from "@prisma/client";
+import type { ContactRelation, CreditRequestStatus, PaymentType } from "@prisma/client";
 
 export const CREDIT_TERMS = [6, 12] as const;
 export type CreditTerm = (typeof CREDIT_TERMS)[number];
@@ -11,6 +11,10 @@ export const DEFAULT_TERM: CreditTerm = 12;
 export function isCreditTerm(n: number): n is CreditTerm {
   return (CREDIT_TERMS as readonly number[]).includes(n);
 }
+
+export const PAYMENT_TYPES = ["CREDIT", "CASH"] as const satisfies readonly PaymentType[];
+
+export const PAYMENT_LABELS: Record<PaymentType, string> = { CREDIT: "Kredit", CASH: "Nağd" };
 
 /** Endirim faizlə deyil, məbləğlə çıxılır. */
 export function applyDiscount(baseQepik: number, discountQepik: number): number {
@@ -21,6 +25,16 @@ export function applyDiscount(baseQepik: number, discountQepik: number): number 
 export function monthlyPlan(totalQepik: number, months: number) {
   const monthlyQepik = Math.floor(totalQepik / months);
   return { months, monthlyQepik, lastQepik: totalQepik - monthlyQepik * (months - 1) };
+}
+
+/** Kredit cədvəli; nağd sifarişdə müddət və aylıq ödəniş yoxdur */
+export function creditSchedule(r: {
+  paymentType: PaymentType;
+  termMonths: number | null;
+  creditTotalQepik: number;
+}) {
+  if (r.paymentType === "CASH" || r.termMonths === null) return null;
+  return monthlyPlan(r.creditTotalQepik, r.termMonths);
 }
 
 export const REQUEST_STATUSES = [

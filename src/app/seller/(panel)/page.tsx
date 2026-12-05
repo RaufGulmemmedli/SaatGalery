@@ -4,9 +4,8 @@ import { notFound } from "next/navigation";
 import { Download, Phone } from "lucide-react";
 import QRCode from "qrcode";
 import { requireSellerPage } from "@/lib/auth";
-import { monthlyPlan, STATUS_LABELS } from "@/lib/credit";
+import { creditSchedule, STATUS_LABELS } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
-import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/Button";
 import { Panel } from "@/components/seller/Panel";
@@ -60,14 +59,6 @@ export default async function SellerDashboardPage() {
   ]);
   if (!account) notFound();
 
-  // Sonuncu ayın məbləği fərqlənə bilər — onu hesablamaq üçün kredit cəmi lazımdır
-  const freshTotals = await prisma.creditRequest.findMany({
-    where: { sellerId: session.id, id: { in: fresh.rows.map((r) => r.id) } },
-    select: { id: true, creditTotalQepik: true, termMonths: true },
-  });
-  const lastPayments = new Map(
-    freshTotals.map((r) => [r.id, monthlyPlan(r.creditTotalQepik, r.termMonths).lastQepik]),
-  );
 
   const link = `${origin}/s/${account.code}`;
   const qr = await QRCode.toDataURL(link, {
@@ -174,7 +165,7 @@ export default async function SellerDashboardPage() {
           <ul className="flex flex-col divide-y divide-line">
             {fresh.rows.map((r) => {
               const name = `${r.firstName} ${r.lastName}`;
-              const last = lastPayments.get(r.id);
+              const plan = creditSchedule(r);
               return (
                 <li key={r.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
                   <Link href={`/seller/requests/${r.id}`} className="min-w-0 flex-1">
@@ -191,10 +182,15 @@ export default async function SellerDashboardPage() {
                         .join(", ")}
                     </span>
                     <span className="block font-sans text-xs text-ink">
-                      {r.termMonths} ay · aylıq {formatAzn(r.monthlyQepik)}
-                      {last !== undefined &&
-                        last !== r.monthlyQepik &&
-                        ` (son ay ${formatAzn(last)})`}
+                      {plan ? (
+                        <>
+                          Kredit · {plan.months} ay · aylıq {formatAzn(plan.monthlyQepik)}
+                          {plan.lastQepik !== plan.monthlyQepik &&
+                            ` (son ay ${formatAzn(plan.lastQepik)})`}
+                        </>
+                      ) : (
+                        <>Nağd · {formatAzn(r.cashTotalQepik)}</>
+                      )}
                     </span>
                     <span className="block font-sans text-[0.75rem] text-muted">
                       {r.requestNo} · {formatBakuDateTime(r.createdAt)}

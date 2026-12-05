@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Phone } from "lucide-react";
 import type { ActorKind } from "@prisma/client";
 import { buttonClass } from "@/components/ui/Button";
-import { monthlyPlan, RELATION_LABELS, STATUS_LABELS } from "@/lib/credit";
+import { creditSchedule, PAYMENT_LABELS, RELATION_LABELS, STATUS_LABELS } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
 import type { RequestDetail, SellerOption } from "@/server/credit/queries";
 import { OPEN_STATUSES, requestsPath, type Viewer } from "@/server/credit/scope";
@@ -40,7 +40,8 @@ export function RequestDetailView({
   const canWrite = viewer.area === "seller" || viewer.canWrite;
   const canDocuments = viewer.area === "seller" || viewer.canDocuments;
   const canDelete = viewer.area === "admin" && viewer.canWrite && viewer.canDocuments;
-  const plan = monthlyPlan(request.creditTotalQepik, request.termMonths);
+  const plan = creditSchedule(request);
+  const cash = request.paymentType === "CASH";
   const fullName = `${request.firstName} ${request.lastName}`;
   const due = request.nextCallAt && request.nextCallAt.getTime() <= Date.now();
   const { items: duplicates, hasHidden } = request.duplicates;
@@ -59,7 +60,8 @@ export function RequestDetailView({
         <div className="min-w-0">
           <h1 className="break-words font-display text-3xl font-light">{fullName}</h1>
           <p className="mt-1.5 font-sans text-xs text-muted">
-            {request.requestNo} · {formatBakuDateTime(request.createdAt)}
+            {request.requestNo} · {formatBakuDateTime(request.createdAt)} ·{" "}
+            {PAYMENT_LABELS[request.paymentType]}
           </p>
         </div>
         <RequestStatusBadge status={request.status} />
@@ -127,6 +129,7 @@ export function RequestDetailView({
               </a>
             )}
             <dl className="mt-5 flex flex-col gap-3 font-sans text-sm">
+              <Row label="Alış növü">{PAYMENT_LABELS[request.paymentType]}</Row>
               <Row label="Ad, soyad">{fullName}</Row>
               <Row label="Ünvan">{request.address}</Row>
               <Row label="Hesab">
@@ -136,11 +139,13 @@ export function RequestDetailView({
                 </a>
                 {!request.customer.isActive && " (hesab deaktivdir)"}
               </Row>
-              <Row label="Aktiv gecikmə">
-                <span className={request.hasActiveDelay ? "font-medium text-red-700" : undefined}>
-                  {request.hasActiveDelay ? "Bəli" : "Xeyr"}
-                </span>
-              </Row>
+              {!cash && (
+                <Row label="Aktiv gecikmə">
+                  <span className={request.hasActiveDelay ? "font-medium text-red-700" : undefined}>
+                    {request.hasActiveDelay ? "Bəli" : "Xeyr"}
+                  </span>
+                </Row>
+              )}
               <Row label="Məlumatların emalına razılıq">
                 {formatBakuDateTime(request.consentAt)}
               </Row>
@@ -167,6 +172,7 @@ export function RequestDetailView({
             </dl>
           </Card>
 
+          {!cash && (
           <Card title="Əlavə əlaqə nömrələri">
             <ul className="flex flex-col gap-3">
               {request.contacts.map((c) => (
@@ -190,15 +196,19 @@ export function RequestDetailView({
             </ul>
           </Card>
 
-          <Card title="Şəxsiyyət vəsiqəsi">
-            {canDocuments ? (
-              <IdDocuments key={request.id} requestId={request.id} />
-            ) : (
-              <p className="font-sans text-sm text-muted">
-                Vəsiqəyə baxmaq üçün icazəniz yoxdur.
-              </p>
-            )}
-          </Card>
+          )}
+
+          {!cash && (
+            <Card title="Şəxsiyyət vəsiqəsi">
+              {canDocuments ? (
+                <IdDocuments key={request.id} requestId={request.id} />
+              ) : (
+                <p className="font-sans text-sm text-muted">
+                  Vəsiqəyə baxmaq üçün icazəniz yoxdur.
+                </p>
+              )}
+            </Card>
+          )}
 
           <Card title="Seçilmiş saatlar">
             <ul className="flex flex-col gap-4">
@@ -226,10 +236,12 @@ export function RequestDetailView({
                     >
                       {item.modelName}
                     </Link>
-                    <p className="mt-1 tabular-nums text-charcoal">
-                      Kredit: {formatAzn(item.creditPriceQepik)} × {item.quantity}
-                    </p>
-                    <p className="tabular-nums text-muted">
+                    {!cash && (
+                      <p className="mt-1 tabular-nums text-charcoal">
+                        Kredit: {formatAzn(item.creditPriceQepik)} × {item.quantity}
+                      </p>
+                    )}
+                    <p className={cash ? "mt-1 tabular-nums text-charcoal" : "tabular-nums text-muted"}>
                       Nağd: {formatAzn(item.cashPriceQepik)} × {item.quantity}
                     </p>
                   </div>
@@ -238,12 +250,20 @@ export function RequestDetailView({
             </ul>
 
             <dl className="mt-4 flex flex-col gap-2.5 border-t border-line pt-4 font-sans text-sm">
-              <Total label="Nağd qiymət (cəmi)" value={formatAzn(request.cashTotalQepik)} />
-              <Total label="Kredit qiyməti (cəmi)" value={formatAzn(request.creditTotalQepik)} />
-              <Total label="Müddət" value={`${request.termMonths} ay`} />
-              <Total label="Aylıq ödəniş" value={formatAzn(request.monthlyQepik)} strong />
-              {plan.lastQepik !== request.monthlyQepik && (
-                <Total label="Sonuncu ay" value={formatAzn(plan.lastQepik)} />
+              <Total
+                label="Nağd qiymət (cəmi)"
+                value={formatAzn(request.cashTotalQepik)}
+                strong={cash}
+              />
+              {plan && (
+                <>
+                  <Total label="Kredit qiyməti (cəmi)" value={formatAzn(request.creditTotalQepik)} />
+                  <Total label="Müddət" value={`${plan.months} ay`} />
+                  <Total label="Aylıq ödəniş" value={formatAzn(plan.monthlyQepik)} strong />
+                  {plan.lastQepik !== plan.monthlyQepik && (
+                    <Total label="Sonuncu ay" value={formatAzn(plan.lastQepik)} />
+                  )}
+                </>
               )}
             </dl>
           </Card>

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { can, getSession } from "@/lib/auth";
-import { monthlyPlan, RELATION_LABELS, STATUS_LABELS } from "@/lib/credit";
+import { creditSchedule, PAYMENT_LABELS, RELATION_LABELS, STATUS_LABELS } from "@/lib/credit";
 import { prisma } from "@/lib/prisma";
 import { formatBakuDateTime, localPhone, toBakuInputValue } from "@/components/requests/format";
 import { csvMoney, toCsv } from "@/server/credit/csv";
@@ -53,8 +53,8 @@ async function exportCsv(request: NextRequest) {
       address: true,
       hasActiveDelay: true,
       consentAt: true,
+      paymentType: true,
       termMonths: true,
-      monthlyQepik: true,
       creditTotalQepik: true,
       cashTotalQepik: true,
       closeReason: true,
@@ -73,6 +73,7 @@ async function exportCsv(request: NextRequest) {
     "Sorğu №",
     "Tarix",
     "Status",
+    "Alış növü",
     "Ad",
     "Soyad",
     "Telefon",
@@ -98,6 +99,7 @@ async function exportCsv(request: NextRequest) {
   ];
 
   const body = rows.map((r) => {
+    const plan = creditSchedule(r);
     const contacts = [0, 1].flatMap((i) => {
       const c = r.contacts[i];
       return c ? [c.name, RELATION_LABELS[c.relation], localPhone(c.phone)] : ["", "", ""];
@@ -106,17 +108,18 @@ async function exportCsv(request: NextRequest) {
       r.requestNo,
       formatBakuDateTime(r.createdAt),
       STATUS_LABELS[r.status],
+      PAYMENT_LABELS[r.paymentType],
       r.firstName,
       r.lastName,
       localPhone(r.phone),
       localPhone(r.customer.phone),
       r.address,
       r.seller?.fullName ?? "Təyin edilməyib",
-      r.hasActiveDelay ? "Bəli" : "Xeyr",
-      r.termMonths,
-      csvMoney(r.monthlyQepik),
-      csvMoney(monthlyPlan(r.creditTotalQepik, r.termMonths).lastQepik),
-      csvMoney(r.creditTotalQepik),
+      plan ? (r.hasActiveDelay ? "Bəli" : "Xeyr") : "",
+      plan?.months ?? "",
+      plan ? csvMoney(plan.monthlyQepik) : "",
+      plan ? csvMoney(plan.lastQepik) : "",
+      plan ? csvMoney(r.creditTotalQepik) : "",
       csvMoney(r.cashTotalQepik),
       r.items.map((i) => `${i.brandName} ${i.modelName} × ${i.quantity}`).join(", "),
       ...contacts,

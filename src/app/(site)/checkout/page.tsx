@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Section";
 import { getCustomer } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "Kredit sorğusu",
+  title: "Rəsmiləşdirmə",
   robots: { index: false, follow: false },
 };
 
@@ -19,10 +19,7 @@ export default async function CheckoutPage() {
   return (
     <Container narrow className="pb-16 pt-28 sm:pb-24 sm:pt-36">
       <div className="mx-auto max-w-xl">
-        <h1 className="mb-2 text-[clamp(1.9rem,5vw,2.8rem)]">Kredit sorğusu</h1>
-        <p className="mb-8 font-sans text-sm leading-relaxed text-muted">
-          3 qısa addım. Şəxsiyyət vəsiqənizi yanınızda saxlayın.
-        </p>
+        <h1 className="mb-8 text-[clamp(1.9rem,5vw,2.8rem)]">Rəsmiləşdirmə</h1>
         <CheckoutForm
           customer={{
             id: customer.id,
