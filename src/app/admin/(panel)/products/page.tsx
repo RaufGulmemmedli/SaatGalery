@@ -34,7 +34,8 @@ export default async function AdminProductsPage({
   const { user, allowed } = await adminPageAccess("product.read");
   if (!allowed) return <Notice tone="error">{t.admin.noPermission}</Notice>;
 
-  const raw = await searchParams;
+  // `saved` yalnız bildiriş üçündür — səhifələmə linklərinə keçməsin
+  const { saved, ...raw } = await searchParams;
   const q = typeof raw.q === "string" ? raw.q.slice(0, 120) : undefined;
   const filter = PRODUCT_FILTERS.find((f) => f === raw.filter) ?? "all";
 
@@ -64,6 +65,8 @@ export default async function AdminProductsPage({
         )}
       </header>
 
+      {saved === "1" && <Notice tone="success">{t.admin.products.saved}</Notice>}
+
       <div className="flex flex-col gap-3">
         <form method="get" className="flex gap-2">
           {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
@@ -77,7 +80,7 @@ export default async function AdminProductsPage({
           />
           <button
             type="submit"
-            className="shrink-0 border border-line px-4 font-sans text-[11px] uppercase tracking-[0.16em] text-ink transition-colors hover:border-gold hover:text-gold-deep"
+            className="shrink-0 border border-line px-4 font-sans text-[0.75rem] uppercase tracking-[0.16em] text-ink transition-colors hover:border-gold hover:text-gold-deep"
           >
             {t.nav.search}
           </button>
@@ -90,7 +93,7 @@ export default async function AdminProductsPage({
               href={filterHref(value)}
               aria-current={filter === value ? "page" : undefined}
               className={cn(
-                "border px-3.5 py-2 font-sans text-[10px] uppercase tracking-[0.14em] transition-colors",
+                "border px-3.5 py-2 font-sans text-[0.6875rem] uppercase tracking-[0.14em] transition-colors",
                 filter === value
                   ? "border-gold text-gold-deep"
                   : "border-line text-muted hover:border-line-strong hover:text-ink",
@@ -122,7 +125,7 @@ export default async function AdminProductsPage({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="font-sans text-[11px] text-muted">
+                    <p className="font-sans text-[0.75rem] text-muted">
                       {p.brand.name}
                       {p.category && ` · ${p.category.name}`}
                     </p>
@@ -147,7 +150,7 @@ export default async function AdminProductsPage({
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span
                         className={cn(
-                          "mr-1 font-sans text-[11px]",
+                          "mr-1 font-sans text-[0.75rem]",
                           p.trackStock && p.stock <= 2 ? "text-amber-700" : "text-muted",
                         )}
                       >
@@ -211,16 +214,16 @@ function PriceCell({
 }) {
   return (
     <div className="font-sans">
-      <dt className="text-[10px] uppercase tracking-wider text-muted">{label}</dt>
+      <dt className="text-[0.6875rem] uppercase tracking-wider text-muted">{label}</dt>
       <dd className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
         <span className="text-sm text-ink">{formatAzn(final)}</span>
         {discount > 0 && (
           <>
-            <span className="text-[11px] text-muted line-through">{formatAzn(base)}</span>
-            <span className="text-[11px] text-emerald-700">−{formatAzn(discount)}</span>
+            <span className="text-[0.75rem] text-muted line-through">{formatAzn(base)}</span>
+            <span className="text-[0.75rem] text-emerald-700">−{formatAzn(discount)}</span>
           </>
         )}
-        {note && <span className="text-[11px] text-muted">{note}</span>}
+        {note && <span className="text-[0.75rem] text-muted">{note}</span>}
       </dd>
     </div>
   );

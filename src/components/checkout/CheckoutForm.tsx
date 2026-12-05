@@ -554,7 +554,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
                           invalid={Boolean(err("phone"))}
                         />
                       </Field>
-                      <Field label="Sizə kimdir?" htmlFor={`c${i}-relation`} required error={err("relation")}>
+                      <Field label="Qohumluq dərəcəsi" htmlFor={`c${i}-relation`} required error={err("relation")}>
                         <div className="relative">
                           <Select
                             id={`c${i}-relation`}
@@ -738,7 +738,7 @@ export function CheckoutForm({ customer }: { customer: CheckoutCustomer }) {
 function ReviewHead({ title, onEdit }: { title: string; onEdit: () => void }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-3">
-      <h2 className="font-sans text-[11px] uppercase tracking-[0.18em] text-gold-deep">{title}</h2>
+      <h2 className="font-sans text-[0.75rem] uppercase tracking-[0.18em] text-gold-deep">{title}</h2>
       <button
         type="button"
         onClick={onEdit}

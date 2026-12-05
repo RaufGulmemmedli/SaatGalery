@@ -77,7 +77,7 @@ Sorğu göndərmək üçün telefon nömrəsi və şifrə ilə hesab yaratmaq la
 Sorğu göndərmək alış-satış müqaviləsi və ya kreditin təsdiqi deyil. Əməkdaşımız sizinlə telefonla əlaqə saxlayır, sorğu yoxlanılır və nəticə bildirilir. Sorğu rədd və ya ləğv edilə bilər. Sorğunun statusu hesabınızda göstərilir.
 
 4. Qiymətlər və müddətlər
-Qiymətlər AZN ilə göstərilir. Hər saatın nağd və kredit qiyməti ayrıca verilir. Kredit müddəti 6, 12, 15 və ya 18 aydır; kredit qiyməti seçilmiş aylara bərabər bölünür, qəpik qalığı sonuncu aya əlavə olunur. Sorğu göndəriləndə həmin andakı qiymət yadda saxlanılır. Açıq texniki səhv nəticəsində yanlış göstərilmiş qiymət öhdəlik yaratmır.
+Qiymətlər AZN ilə göstərilir. Hər saatın nağd və kredit qiyməti ayrıca verilir. Kredit müddəti 6 və ya 12 aydır; kredit qiyməti seçilmiş aylara bərabər bölünür, qəpik qalığı sonuncu aya əlavə olunur. Sorğu göndəriləndə həmin andakı qiymət yadda saxlanılır. Açıq texniki səhv nəticəsində yanlış göstərilmiş qiymət öhdəlik yaratmır.
 
 5. Sizin öhdəlikləriniz
 • Düzgün və aktual məlumat verin.

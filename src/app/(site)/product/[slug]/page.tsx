@@ -125,7 +125,7 @@ export default async function ProductPage({ params }: Props) {
       <div className="container-lux pb-16 pt-28 sm:pt-36">
         {/* breadcrumb */}
         <nav aria-label="Naviqasiya yolu" className="mb-6 sm:mb-8">
-          <ol className="flex flex-wrap items-center gap-1.5 font-sans text-[11px] uppercase tracking-[0.14em] text-muted">
+          <ol className="flex flex-wrap items-center gap-1.5 font-sans text-[0.75rem] uppercase tracking-[0.14em] text-muted">
             <li>
               <Link href="/" className="transition-colors hover:text-gold-deep">
                 {t.nav.home}
@@ -273,7 +273,7 @@ export default async function ProductPage({ params }: Props) {
 
             {/* xüsusiyyətlər */}
             <div className="mt-10 border-t border-line pt-8">
-              <h2 className="mb-5 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">
+              <h2 className="mb-5 font-sans text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep">
                 {t.product.specifications}
               </h2>
               <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
@@ -295,7 +295,7 @@ export default async function ProductPage({ params }: Props) {
 
             {product.description && (
               <div className="mt-10">
-                <h2 className="mb-4 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">
+                <h2 className="mb-4 font-sans text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep">
                   {t.product.description}
                 </h2>
                 <div className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-muted">

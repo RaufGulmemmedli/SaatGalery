@@ -39,11 +39,11 @@ function CallButton({ phone, name }: { phone: string; name: string }) {
 function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
     <div className="min-w-0 border border-line p-3 sm:p-4">
-      <p className="font-sans text-[10px] uppercase leading-snug tracking-[0.08em] text-muted">
+      <p className="font-sans text-[0.6875rem] uppercase leading-snug tracking-[0.08em] text-muted">
         {label}
       </p>
       <p className="mt-1 font-display text-3xl font-light tabular-nums text-ink">{value}</p>
-      <p className="mt-1 font-sans text-[11px] leading-snug text-muted">{hint}</p>
+      <p className="mt-1 font-sans text-[0.75rem] leading-snug text-muted">{hint}</p>
     </div>
   );
 }
@@ -196,11 +196,11 @@ export default async function SellerDashboardPage() {
                         last !== r.monthlyQepik &&
                         ` (son ay ${formatAzn(last)})`}
                     </span>
-                    <span className="block font-sans text-[11px] text-muted">
+                    <span className="block font-sans text-[0.75rem] text-muted">
                       {r.requestNo} · {formatBakuDateTime(r.createdAt)}
                     </span>
                     {r.hasActiveDelay && (
-                      <span className="mt-1 inline-block border border-red-600/40 bg-red-50 px-2 py-0.5 font-sans text-[11px] text-red-700">
+                      <span className="mt-1 inline-block border border-red-600/40 bg-red-50 px-2 py-0.5 font-sans text-[0.75rem] text-red-700">
                         Aktiv gecikmə var
                       </span>
                     )}
@@ -231,7 +231,7 @@ export default async function SellerDashboardPage() {
             hint={`30 gün: ${stats.approved.month}`}
           />
         </div>
-        <p className="mt-3 font-sans text-[11px] leading-relaxed text-muted">
+        <p className="mt-3 font-sans text-[0.75rem] leading-relaxed text-muted">
           Böyük rəqəm bütün dövr üzrədir. “Təsdiq” — hazırda təsdiqlənmiş və ya rəsmiləşdirilmiş
           sorğular; onun “30 gün” rəqəmi son 30 gündə göndərilmiş sorğular üzrə hesablanır.
         </p>

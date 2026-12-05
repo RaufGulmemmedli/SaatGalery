@@ -67,7 +67,7 @@ export function ProductCard({
 
             {!stocked && (
               <div className="absolute inset-0 flex items-center justify-center bg-ivory/70">
-                <span className="border border-ink bg-ivory px-3 py-2 text-center font-sans text-[10px] uppercase tracking-[0.18em] text-ink">
+                <span className="border border-ink bg-ivory px-3 py-2 text-center font-sans text-[0.6875rem] uppercase tracking-[0.18em] text-ink">
                   {t.product.outOfStock}
                 </span>
               </div>
@@ -99,7 +99,7 @@ export function ProductCard({
           <button
             type="button"
             onClick={() => setQuickView(true)}
-            className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 translate-y-2 items-center gap-2 whitespace-nowrap border border-line-strong bg-cream/95 px-4 py-2.5 font-sans text-[10px] uppercase tracking-[0.2em] text-ink opacity-0 backdrop-blur-sm transition-all duration-500 [transition-timing-function:var(--ease-lux)] hover:border-gold hover:text-gold-deep focus-visible:translate-y-0 focus-visible:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 lg:inline-flex"
+            className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 translate-y-2 items-center gap-2 whitespace-nowrap border border-line-strong bg-cream/95 px-4 py-2.5 font-sans text-[0.6875rem] uppercase tracking-[0.2em] text-ink opacity-0 backdrop-blur-sm transition-all duration-500 [transition-timing-function:var(--ease-lux)] hover:border-gold hover:text-gold-deep focus-visible:translate-y-0 focus-visible:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 lg:inline-flex"
           >
             <Eye size={13} strokeWidth={1.4} />
             {t.product.quickView}

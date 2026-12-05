@@ -62,7 +62,7 @@ export default function ContactPage() {
           )}
         >
           <div className="min-w-0">
-            <h2 className="mb-7 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">
+            <h2 className="mb-7 font-sans text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep">
               {t.contact.formTitle}
             </h2>
             <ContactForm />
@@ -98,7 +98,7 @@ export default function ContactPage() {
                   href={contact.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-6 inline-flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep transition-opacity hover:opacity-70"
+                  className="mt-6 inline-flex items-center gap-2 font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep transition-opacity hover:opacity-70"
                 >
                   <Instagram size={15} strokeWidth={1.4} />
                   {t.footer.followUs}

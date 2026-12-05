@@ -24,7 +24,7 @@ export function AdminCard({
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
           {title && (
-            <h2 className="font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
+            <h2 className="font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
           )}
           {action}
         </header>
@@ -64,7 +64,7 @@ export function AdminTable({
               <th
                 key={i}
                 scope="col"
-                className="whitespace-nowrap px-3 py-3 text-left font-sans text-[10px] uppercase tracking-[0.16em] text-muted first:pl-0 last:pr-0"
+                className="whitespace-nowrap px-3 py-3 text-left font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted first:pl-0 last:pr-0"
               >
                 {h}
               </th>
@@ -124,7 +124,7 @@ export function StatusPill({ status, label }: { status: string; label: string })
   return (
     <span
       className={cn(
-        "inline-flex items-center whitespace-nowrap border px-2.5 py-1 font-sans text-[9px] uppercase tracking-[0.14em]",
+        "inline-flex items-center whitespace-nowrap border px-2.5 py-1 font-sans text-[0.625rem] uppercase tracking-[0.14em]",
         STATUS_TONE[status] ?? "border-line-strong text-muted",
       )}
     >
@@ -217,7 +217,7 @@ export function StatTile({
     <div className="h-full min-w-0 border border-line bg-cream p-4 sm:p-5">
       <p className="label-muted break-words">{label}</p>
       <p className="mt-2 font-display text-3xl font-light tabular-nums text-ink">{value}</p>
-      {hint && <p className="mt-1 font-sans text-[10px] text-muted">{hint}</p>}
+      {hint && <p className="mt-1 font-sans text-[0.6875rem] text-muted">{hint}</p>}
     </div>
   );
 }

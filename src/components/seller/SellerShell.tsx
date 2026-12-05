@@ -28,7 +28,7 @@ export function SellerShell({
 
   const badge = newCount > 0 && (
     <span
-      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 font-sans text-[10px] leading-none tracking-normal text-ivory"
+      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 font-sans text-[0.6875rem] leading-none tracking-normal text-ivory"
       aria-label={`${newCount} yeni sorğu`}
     >
       {newCount > 99 ? "99+" : newCount}
@@ -43,7 +43,7 @@ export function SellerShell({
             <Logo variant="mark" size={26} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-sans text-sm text-ink">{sellerName}</span>
-              <span className="font-sans text-[9px] uppercase tracking-[0.2em] text-gold-deep">
+              <span className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-gold-deep">
                 Satıcı paneli
               </span>
             </span>
@@ -101,7 +101,7 @@ export function SellerShell({
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "relative flex h-16 flex-col items-center justify-center gap-1 border-t-2 font-sans text-[11px]",
+                    "relative flex h-16 flex-col items-center justify-center gap-1 border-t-2 font-sans text-[0.75rem]",
                     isActive(item.href)
                       ? "border-gold text-gold-deep"
                       : "border-transparent text-muted",

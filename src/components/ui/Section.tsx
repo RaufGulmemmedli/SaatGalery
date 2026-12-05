@@ -75,14 +75,14 @@ export function SectionHeader({
         )}
         <h2 className="text-balance-lux text-[clamp(1.9rem,4.2vw,3.4rem)]">{title}</h2>
         {sub && (
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-[15px]">{sub}</p>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-[0.9375rem]">{sub}</p>
         )}
       </div>
 
       {href && (
         <Link
           href={href}
-          className="link-underline shrink-0 self-start font-sans lg:self-auto text-[11px] uppercase tracking-[0.22em] text-gold-deep"
+          className="link-underline shrink-0 self-start font-sans lg:self-auto text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep"
         >
           {hrefLabel ?? t.common.viewAll}
         </Link>

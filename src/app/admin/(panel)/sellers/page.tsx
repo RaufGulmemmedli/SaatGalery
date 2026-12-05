@@ -95,7 +95,7 @@ export default async function AdminSellersPage({
                     ["Rəsmiləşən", s.stats.completed],
                   ].map(([label, value]) => (
                     <div key={label} className="min-w-0">
-                      <dt className="break-words font-sans text-[10px] text-muted">{label}</dt>
+                      <dt className="break-words font-sans text-[0.6875rem] text-muted">{label}</dt>
                       <dd className="mt-0.5 font-sans text-base tabular-nums">{value}</dd>
                     </div>
                   ))}
@@ -115,7 +115,7 @@ export default async function AdminSellersPage({
           </ul>
         )}
       </AdminCard>
-      <p className="font-sans text-[11px] leading-relaxed text-muted">
+      <p className="font-sans text-[0.75rem] leading-relaxed text-muted">
         “Təsdiqlənən” sayına rəsmiləşdirilmiş sorğular da daxildir.
       </p>
     </div>

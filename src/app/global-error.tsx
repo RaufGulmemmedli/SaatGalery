@@ -19,7 +19,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           <p className="text-sm text-muted">
             Səhifəni açmaq alınmadı. İnternet bağlantısını yoxlayıb yenidən cəhd edin.
           </p>
-          {error.digest && <p className="break-all text-[10px] text-muted">ID: {error.digest}</p>}
+          {error.digest && <p className="break-all text-[0.6875rem] text-muted">ID: {error.digest}</p>}
           <Button type="button" onClick={() => window.location.reload()}>
             Yenidən cəhd et
           </Button>

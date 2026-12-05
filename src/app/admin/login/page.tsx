@@ -21,7 +21,7 @@ export default async function AdminLoginPage({
       <div className="w-full max-w-sm">
         <div className="mb-10 flex flex-col items-center text-center">
           <Logo variant="stacked" size={40} />
-          <p className="mt-7 font-sans text-[10px] uppercase tracking-[0.24em] text-gold-deep">
+          <p className="mt-7 font-sans text-[0.6875rem] uppercase tracking-[0.24em] text-gold-deep">
             {t.admin.title}
           </p>
         </div>

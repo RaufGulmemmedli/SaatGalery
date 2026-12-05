@@ -33,7 +33,7 @@ export default function SiteError({
       <h1 className="text-[clamp(1.8rem,4.4vw,2.8rem)]">{t.errors.generalTitle}</h1>
       <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">{t.errors.generalBody}</p>
       {error.digest && (
-        <p className="mt-3 break-all font-sans text-[10px] tracking-wider text-muted">
+        <p className="mt-3 break-all font-sans text-[0.6875rem] tracking-wider text-muted">
           ID: {error.digest}
         </p>
       )}

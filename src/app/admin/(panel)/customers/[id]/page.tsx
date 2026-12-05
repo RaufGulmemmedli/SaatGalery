@@ -80,7 +80,7 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
             customer.requests.length > 0 && (
               <Link
                 href={`/admin/requests?customer=${customer.id}`}
-                className="font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
+                className="font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
               >
                 Sorğular səhifəsində aç
               </Link>

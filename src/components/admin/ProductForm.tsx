@@ -79,18 +79,13 @@ export function ProductForm({
   brands,
   categories,
   collections,
-  justCreated = false,
 }: {
   values: ProductFormValues;
   brands: Option[];
   categories: Option[];
   collections: Option[];
-  justCreated?: boolean;
 }) {
-  const [state, formAction, saving] = useActionState(
-    saveProduct,
-    justCreated ? { ok: true, message: t.admin.products.saved } : EMPTY,
-  );
+  const [state, formAction, saving] = useActionState(saveProduct, EMPTY);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [brandId, setBrandId] = useState(values.brandId);
@@ -280,7 +275,7 @@ export function ProductForm({
               invalid={Boolean(err("stock"))}
             />
             {trackStock && !(Number(stock) > 0) && (
-              <p className="mt-1.5 font-sans text-[11px] text-amber-700">
+              <p className="mt-1.5 font-sans text-[0.75rem] text-amber-700">
                 Ehtiyat 0 olduğu üçün saytda “Ehtiyatda yoxdur” görünəcək.
               </p>
             )}
@@ -433,7 +428,7 @@ export function ProductForm({
             />
           </div>
 
-          <h3 className="mb-4 mt-8 font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">
+          <h3 className="mb-4 mt-8 font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep">
             {t.admin.products.seo}
           </h3>
           <div className="flex flex-col gap-4">
@@ -489,7 +484,7 @@ export function ProductForm({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border border-line bg-cream p-4 sm:p-5">
-      <h2 className="mb-5 font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
+      <h2 className="mb-5 font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
       {children}
     </section>
   );
@@ -588,14 +583,14 @@ function TaxonomySelect({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-1 inline-flex items-center gap-1.5 py-1.5 font-sans text-[11px] text-gold-deep hover:underline"
+          className="mt-1 inline-flex items-center gap-1.5 py-1.5 font-sans text-[0.75rem] text-gold-deep hover:underline"
         >
           <Plus size={12} strokeWidth={1.6} />
           {createLabel}
         </button>
       )}
       {createError && (
-        <p role="alert" className="mt-1.5 font-sans text-[11px] text-red-600">
+        <p role="alert" className="mt-1.5 font-sans text-[0.75rem] text-red-600">
           {createError}
         </p>
       )}
@@ -665,7 +660,7 @@ function PricePreview({
 
   return (
     <div className="mt-5 border border-line bg-sand p-4" aria-live="polite">
-      <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-muted">
+      <p className="font-sans text-[0.6875rem] uppercase tracking-[0.18em] text-muted">
         Saytda belə görünəcək
       </p>
 
@@ -675,19 +670,19 @@ function PricePreview({
       </div>
 
       {creditFinal !== null && (
-        <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <ul className="mt-4 grid grid-cols-2 gap-2">
           {CREDIT_TERMS.map((months) => {
             const plan = monthlyPlan(creditFinal, months);
             return (
               <li key={months} className="border border-line bg-cream p-3 font-sans">
-                <span className="block text-[10px] uppercase tracking-wider text-muted">
+                <span className="block text-[0.6875rem] uppercase tracking-wider text-muted">
                   {months} ay
                 </span>
                 <span className="mt-1 block text-sm tabular-nums text-ink">
                   {formatAzn(plan.monthlyQepik)} / ay
                 </span>
                 {plan.lastQepik !== plan.monthlyQepik && (
-                  <span className="mt-0.5 block text-[10px] tabular-nums text-muted">
+                  <span className="mt-0.5 block text-[0.6875rem] tabular-nums text-muted">
                     son ay {formatAzn(plan.lastQepik)}
                   </span>
                 )}
@@ -698,7 +693,7 @@ function PricePreview({
       )}
 
       {cashFinal !== null && creditFinal !== null && creditFinal < cashFinal && (
-        <p className="mt-3 font-sans text-[11px] text-amber-700">
+        <p className="mt-3 font-sans text-[0.75rem] text-amber-700">
           Diqqət: kredit qiyməti nağd qiymətdən aşağıdır.
         </p>
       )}
@@ -848,7 +843,7 @@ function ImageManager({
               <div className="relative aspect-square overflow-hidden bg-sand">
                 <Image src={url} alt={`Şəkil ${i + 1}`} fill unoptimized sizes="160px" className="object-cover" />
                 {i === 0 && (
-                  <span className="absolute left-1 top-1 bg-cream/95 px-1.5 py-0.5 font-sans text-[9px] uppercase tracking-wider text-gold-deep">
+                  <span className="absolute left-1 top-1 bg-cream/95 px-1.5 py-0.5 font-sans text-[0.625rem] uppercase tracking-wider text-gold-deep">
                     Əsas
                   </span>
                 )}
@@ -897,7 +892,7 @@ function ImageManager({
             <li key={p.key} className="border border-dashed border-line-strong">
               <div className="relative aspect-square overflow-hidden bg-sand">
                 <Image src={p.src} alt="Yüklənən şəkil" fill unoptimized sizes="160px" className="object-cover opacity-40" />
-                <span className="absolute inset-0 flex items-center justify-center font-sans text-[11px] text-ink">
+                <span className="absolute inset-0 flex items-center justify-center font-sans text-[0.75rem] text-ink">
                   {t.common.loading}
                 </span>
               </div>
@@ -930,7 +925,7 @@ function ImageManager({
         <Upload size={13} strokeWidth={1.5} />
         {t.admin.products.imageUpload}
       </Button>
-      <p className="mt-2 font-sans text-[11px] text-muted">
+      <p className="mt-2 font-sans text-[0.75rem] text-muted">
         Bir neçə şəkli birdən seçə bilərsiniz. İlk şəkil əsas şəkildir. Dəyişiklik “Yadda saxla”
         basandan sonra qüvvəyə minir.
       </p>

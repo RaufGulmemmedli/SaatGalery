@@ -43,7 +43,7 @@ export default async function AdminSitePagesPage({
               href={`/admin/pages?slug=${slug}`}
               aria-current={active === slug ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2 border px-3.5 py-2 font-sans text-[10px] uppercase tracking-[0.14em] transition-colors",
+                "flex items-center gap-2 border px-3.5 py-2 font-sans text-[0.6875rem] uppercase tracking-[0.14em] transition-colors",
                 active === slug
                   ? "border-gold text-gold-deep"
                   : "border-line text-muted hover:border-line-strong hover:text-ink",
@@ -62,7 +62,7 @@ export default async function AdminSitePagesPage({
           <Link
             href={`/${active}`}
             target="_blank"
-            className="inline-flex items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
+            className="inline-flex items-center gap-1.5 font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
           >
             /{active}
             <ExternalLink size={11} strokeWidth={1.5} />

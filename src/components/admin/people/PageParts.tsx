@@ -23,7 +23,7 @@ export function PageTitle({
       {back && (
         <Link
           href={back.href}
-          className="inline-flex w-fit items-center gap-1 py-1 font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
+          className="inline-flex w-fit items-center gap-1 py-1 font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
         >
           <ChevronLeft size={13} strokeWidth={1.4} />
           {back.label}

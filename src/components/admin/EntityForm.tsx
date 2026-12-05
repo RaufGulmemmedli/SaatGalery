@@ -95,11 +95,11 @@ export function EntityForm({
       className="flex flex-col gap-5"
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 className="font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
+        <h2 className="font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep">{title}</h2>
         {resetHref && hiddenId && (
           <Link
             href={resetHref}
-            className="py-1 font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-ink"
+            className="py-1 font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-ink"
           >
             {t.common.cancel}
           </Link>
@@ -178,7 +178,7 @@ export function EntityForm({
                   invalid={Boolean(error)}
                 />
               )}
-              {f.hint && <p className="mt-1.5 font-sans text-[11px] text-muted">{f.hint}</p>}
+              {f.hint && <p className="mt-1.5 font-sans text-[0.75rem] text-muted">{f.hint}</p>}
             </Field>
           );
         })}

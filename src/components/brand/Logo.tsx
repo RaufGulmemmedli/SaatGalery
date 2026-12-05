@@ -130,7 +130,7 @@ export function Logo({ variant = "full", className, size = 28, withTagline = fal
           >
             Saat Gallery
           </span>
-          <span className="mt-1.5 text-[9px] uppercase tracking-[0.42em] text-gold-deep">
+          <span className="mt-1.5 text-[0.625rem] uppercase tracking-[0.42em] text-gold-deep">
             {t.brand.tagline}
           </span>
         </span>
@@ -149,7 +149,7 @@ export function Logo({ variant = "full", className, size = 28, withTagline = fal
           Saat Gallery
         </span>
         {withTagline && (
-          <span className="mt-1 text-[8.5px] uppercase tracking-[0.4em] text-gold-deep">
+          <span className="mt-1 text-[0.625rem] uppercase tracking-[0.4em] text-gold-deep">
             {t.brand.tagline}
           </span>
         )}

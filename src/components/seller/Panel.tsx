@@ -15,7 +15,7 @@ export function Panel({
   return (
     <section className={cn("min-w-0 border border-line bg-cream", className)}>
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
-        <h2 className="font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-gold-deep">
+        <h2 className="font-sans text-[0.75rem] font-medium uppercase tracking-[0.18em] text-gold-deep">
           {title}
         </h2>
         {action}

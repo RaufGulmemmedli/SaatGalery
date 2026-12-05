@@ -34,7 +34,7 @@ export function AuthShell({
             href={authHref(tab.page, next)}
             aria-current={tab.page === active ? "page" : undefined}
             className={cn(
-              "flex h-11 items-center justify-center text-[11px] uppercase tracking-[0.18em] transition-colors",
+              "flex h-11 items-center justify-center text-[0.75rem] uppercase tracking-[0.18em] transition-colors",
               tab.page === active ? "bg-ink text-ivory" : "text-muted hover:text-ink",
             )}
           >

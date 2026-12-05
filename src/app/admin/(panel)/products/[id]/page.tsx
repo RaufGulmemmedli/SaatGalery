@@ -6,7 +6,6 @@ import { ConfirmSubmit } from "@/components/admin/AdminUI";
 import { getAdminProduct, getProductFormOptions } from "@/server/queries/admin";
 import { deleteProduct } from "@/server/actions/admin";
 import { can } from "@/lib/auth";
-import type { RawSearchParams } from "@/lib/searchParams";
 import { t } from "@/lib/i18n";
 import { adminPageAccess } from "../_lib/guard";
 import { qepikToInput } from "../_lib/price";
@@ -16,15 +15,13 @@ export const metadata = { title: t.admin.products.editTitle };
 
 export default async function EditProductPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<RawSearchParams>;
 }) {
   const { user, allowed } = await adminPageAccess("product.write");
   if (!allowed) redirect("/admin/products");
 
-  const [{ id }, raw] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   const [product, options] = await Promise.all([getAdminProduct(id), getProductFormOptions()]);
   if (!product) notFound();
 
@@ -69,7 +66,7 @@ export default async function EditProductPage({
         <div className="min-w-0">
           <Link
             href="/admin/products"
-            className="font-sans text-[11px] text-muted hover:text-gold-deep"
+            className="font-sans text-[0.75rem] text-muted hover:text-gold-deep"
           >
             ← {t.admin.products.title}
           </Link>
@@ -78,7 +75,7 @@ export default async function EditProductPage({
             <Link
               href={`/product/${product.slug}`}
               target="_blank"
-              className="mt-1.5 inline-flex items-center gap-1.5 break-all font-sans text-[11px] text-muted transition-colors hover:text-gold-deep"
+              className="mt-1.5 inline-flex items-center gap-1.5 break-all font-sans text-[0.75rem] text-muted transition-colors hover:text-gold-deep"
             >
               /product/{product.slug}
               <ExternalLink size={11} strokeWidth={1.5} />
@@ -100,7 +97,6 @@ export default async function EditProductPage({
         brands={options.brands}
         categories={options.categories}
         collections={options.collections}
-        justCreated={raw.saved === "1"}
       />
     </div>
   );

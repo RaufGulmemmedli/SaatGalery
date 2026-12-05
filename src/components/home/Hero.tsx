@@ -58,7 +58,7 @@ export function Hero({ banner }: { banner?: HeroBanner | null }) {
         <div className={cn("max-w-2xl", onPhoto ? "text-ivory" : "text-ink")}>
           <p
             className={cn(
-              "mb-5 flex items-center gap-3 font-sans text-[11px] font-medium uppercase tracking-[0.24em]",
+              "mb-5 flex items-center gap-3 font-sans text-[0.75rem] font-medium uppercase tracking-[0.24em]",
               onPhoto ? "text-gold-soft" : "text-gold-deep",
             )}
           >
@@ -77,7 +77,7 @@ export function Hero({ banner }: { banner?: HeroBanner | null }) {
 
           <p
             className={cn(
-              "mt-5 max-w-md text-[15px] leading-relaxed sm:text-base",
+              "mt-5 max-w-md text-[0.9375rem] leading-relaxed sm:text-base",
               onPhoto ? "text-ivory/85" : "text-muted",
             )}
           >

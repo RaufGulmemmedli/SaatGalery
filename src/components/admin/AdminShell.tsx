@@ -55,7 +55,7 @@ const NAV: NavItem[] = [
 
 /** Mobildə barmaqla rahat basılsın deyə hündür sətir */
 const footerAction =
-  "flex min-h-11 w-full items-center gap-2 font-sans text-[11px] uppercase tracking-[0.16em] transition-colors lg:min-h-8 lg:text-[10px]";
+  "flex min-h-11 w-full items-center gap-2 font-sans text-[0.75rem] uppercase tracking-[0.16em] transition-colors lg:min-h-8 lg:text-[0.6875rem]";
 
 export function AdminShell({
   user,
@@ -102,7 +102,7 @@ export function AdminShell({
                 onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-2.5 font-sans text-[13px] tracking-wide transition-colors duration-300 lg:text-[12px]",
+                  "flex items-center gap-3 px-4 py-2.5 font-sans text-[0.875rem] tracking-wide transition-colors duration-300 lg:text-[0.8125rem]",
                   active
                     ? "border-l-2 border-gold bg-sand text-gold-deep"
                     : "border-l-2 border-transparent text-muted hover:bg-sand hover:text-ink",
@@ -111,7 +111,7 @@ export function AdminShell({
                 <Icon size={15} strokeWidth={1.4} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {badge > 0 && (
-                  <span className="min-w-5 rounded-full bg-ink px-1.5 py-0.5 text-center text-[10px] leading-none tabular-nums text-ivory">
+                  <span className="min-w-5 rounded-full bg-ink px-1.5 py-0.5 text-center text-[0.6875rem] leading-none tabular-nums text-ivory">
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}
@@ -126,7 +126,7 @@ export function AdminShell({
   const footer = (
     <div className="border-t border-line p-4">
       <p className="truncate font-sans text-xs text-ink">{user.fullName}</p>
-      <p className="mt-0.5 font-sans text-[10px] text-muted">{t.adminRole[user.role]}</p>
+      <p className="mt-0.5 font-sans text-[0.6875rem] text-muted">{t.adminRole[user.role]}</p>
       <div className="mt-2 flex flex-col gap-1">
         <Link
           href="/admin/account"
@@ -165,7 +165,7 @@ export function AdminShell({
           <Link href="/admin" className="text-ink">
             <Logo size={22} />
           </Link>
-          <p className="mt-2 font-sans text-[9px] uppercase tracking-[0.22em] text-gold-deep">
+          <p className="mt-2 font-sans text-[0.625rem] uppercase tracking-[0.22em] text-gold-deep">
             {t.admin.title}
           </p>
         </div>

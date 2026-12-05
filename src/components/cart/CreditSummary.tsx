@@ -21,10 +21,10 @@ export function TermPicker({ lines, className }: { lines: CartLine[]; className?
 
   return (
     <fieldset className={className}>
-      <legend className="mb-2 font-sans text-[11px] uppercase tracking-[0.16em] text-muted">
+      <legend className="mb-2 font-sans text-[0.75rem] uppercase tracking-[0.16em] text-muted">
         Kredit müddəti
       </legend>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
         {CREDIT_TERMS.map((months) => (
           <label
             key={months}
@@ -44,7 +44,7 @@ export function TermPicker({ lines, className }: { lines: CartLine[]; className?
             <span className="text-sm font-medium">{months} ay</span>
             <span
               className={cn(
-                "text-[10px] leading-tight tabular-nums",
+                "text-[0.6875rem] leading-tight tabular-nums",
                 term === months ? "text-ivory/80" : "text-muted",
               )}
             >
@@ -80,7 +80,7 @@ export function CartTotals({ lines, className }: { lines: CartLine[]; className?
         </dd>
       </div>
       {plan.lastQepik !== plan.monthlyQepik && (
-        <div className="text-right text-[11px] text-muted">
+        <div className="text-right text-[0.75rem] text-muted">
           Sonuncu ay: {formatAzn(plan.lastQepik)}
         </div>
       )}

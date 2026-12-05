@@ -154,8 +154,6 @@ export async function saveProduct(
   _prev: AdminFormState,
   form: FormData,
 ): Promise<AdminFormState> {
-  let newId: string | null = null;
-
   try {
     await requirePermission("product.write");
 
@@ -282,7 +280,7 @@ export async function saveProduct(
       ? await prisma.productImage.findMany({ where: { productId: d.id }, select: { url: true } })
       : [];
 
-    const productId = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const product = d.id
         ? await tx.product.update({ where: { id: d.id }, data })
         : await tx.product.create({ data });
@@ -306,13 +304,10 @@ export async function saveProduct(
           skipDuplicates: true,
         });
       }
-
-      return product.id;
     });
 
     await removeUnusedImages(oldImages.map((i) => i.url).filter((url) => !d.images.includes(url)));
     refreshStorefront();
-    if (!d.id) newId = productId;
   } catch (error) {
     if (isUniqueViolation(error)) {
       return invalid({ slug: "Bu slug artıq istifadə olunur." });
@@ -320,8 +315,8 @@ export async function saveProduct(
     return authFail(error);
   }
 
-  if (newId) redirect(`/admin/products/${newId}?saved=1`);
-  return { ok: true, message: t.admin.products.saved };
+  // `redirect` try blokundan kənarda olmalıdır — o, istisna atmaqla işləyir.
+  redirect("/admin/products?saved=1");
 }
 
 /** Siyahıdan sürətli endirim tətbiqi / silinməsi (məbləğ ilə, faizsiz) */

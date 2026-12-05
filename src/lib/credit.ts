@@ -4,7 +4,7 @@
  */
 import type { ContactRelation, CreditRequestStatus } from "@prisma/client";
 
-export const CREDIT_TERMS = [6, 12, 15, 18] as const;
+export const CREDIT_TERMS = [6, 12] as const;
 export type CreditTerm = (typeof CREDIT_TERMS)[number];
 export const DEFAULT_TERM: CreditTerm = 12;
 

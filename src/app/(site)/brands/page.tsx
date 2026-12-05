@@ -72,7 +72,7 @@ export default async function BrandsPage() {
                     </p>
                   )}
 
-                  <p className="mt-auto pt-4 font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
+                  <p className="mt-auto pt-4 font-sans text-[0.6875rem] uppercase tracking-[0.2em] text-gold-deep">
                     {t.brands.products(b._count.products)}
                   </p>
                 </Link>

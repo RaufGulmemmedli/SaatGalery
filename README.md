@@ -70,7 +70,7 @@ daxilindəki brauzerdə açılan link adi brauzerə keçmir.
 
 - Hər məhsulun **nağd qiyməti** və **kredit qiyməti** ayrıca yazılır.
 - Endirim **faizlə deyil, AZN məbləği ilə**, nağd və kredit üçün ayrıca verilir.
-- Müddətlər: **6 / 12 / 15 / 18 ay**. Kredit qiyməti bütün müddətlər üçün eynidir,
+- Müddətlər: **6 / 12 ay**. Kredit qiyməti bütün müddətlər üçün eynidir,
   aylara bərabər bölünür, qəpik qalığı sonuncu aya əlavə olunur.
 - Pul bazada qəpiklə (tam ədəd) saxlanılır.
 - Sorğu göndəriləndə qiymətlər serverdə bazadan yenidən hesablanır və sorğunun

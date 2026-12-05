@@ -76,7 +76,7 @@ export function Footer() {
                 href={contact.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep transition-opacity hover:opacity-70"
+                className="mt-5 inline-flex items-center gap-2 font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep transition-opacity hover:opacity-70"
               >
                 <Instagram size={15} strokeWidth={1.4} />
                 {t.footer.followUs}
@@ -93,8 +93,8 @@ export function Footer() {
 
       <div className="border-t border-line">
         <div className="container-lux flex flex-col items-center justify-between gap-3 py-6 text-center sm:flex-row">
-          <p className="font-sans text-[11px] tracking-wide text-muted">{t.footer.rights(year)}</p>
-          <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-muted">
+          <p className="font-sans text-[0.75rem] tracking-wide text-muted">{t.footer.rights(year)}</p>
+          <p className="font-sans text-[0.75rem] uppercase tracking-[0.2em] text-muted">
             {t.brand.tagline}
           </p>
         </div>
@@ -114,7 +114,7 @@ function FooterColumn({
 }) {
   return (
     <div className={className}>
-      <h3 className="mb-4 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">{title}</h3>
+      <h3 className="mb-4 font-sans text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep">{title}</h3>
       <ul className="flex flex-col gap-3">
         {links.map((l) => (
           <li key={l.href}>

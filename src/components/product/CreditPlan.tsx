@@ -17,7 +17,7 @@ export function useSelectedTerm(): CreditTerm {
   return mounted && CREDIT_TERMS.includes(term) ? term : DEFAULT_TERM;
 }
 
-/** 6 / 12 / 15 / 18 ay üzrə aylıq ödəniş cədvəli; sətir seçimi səbətə yazılır */
+/** 6 / 12 ay üzrə aylıq ödəniş cədvəli; sətir seçimi səbətə yazılır */
 export function CreditPlan({ creditPriceQepik }: { creditPriceQepik: number }) {
   const selected = useSelectedTerm();
   const setTerm = useCart((s) => s.setTerm);
@@ -52,14 +52,14 @@ export function CreditPlan({ creditPriceQepik }: { creditPriceQepik: number }) {
               <span className="ml-auto text-right">
                 <span
                   className={cn(
-                    "block font-sans text-[15px] tabular-nums text-ink",
+                    "block font-sans text-[0.9375rem] tabular-nums text-ink",
                     active && "font-semibold",
                   )}
                 >
                   ayda {formatAzn(plan.monthlyQepik)}
                 </span>
                 {plan.lastQepik !== plan.monthlyQepik && (
-                  <span className="block font-sans text-[11px] tabular-nums text-muted">
+                  <span className="block font-sans text-[0.75rem] tabular-nums text-muted">
                     sonuncu ay {formatAzn(plan.lastQepik)}
                   </span>
                 )}

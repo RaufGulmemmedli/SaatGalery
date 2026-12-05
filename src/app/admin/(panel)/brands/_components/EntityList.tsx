@@ -44,15 +44,15 @@ export function EntityItem({
       )}
       <div className="min-w-0 flex-1 basis-40">
         <p className="break-words font-sans text-sm text-ink">{title}</p>
-        {sub && <p className="mt-0.5 break-words font-sans text-[11px] text-muted">{sub}</p>}
+        {sub && <p className="mt-0.5 break-words font-sans text-[0.75rem] text-muted">{sub}</p>}
         {badges && <div className="mt-1.5 flex flex-wrap gap-1">{badges}</div>}
-        {note && <p className="mt-1 font-sans text-[11px] text-muted">{note}</p>}
+        {note && <p className="mt-1 font-sans text-[0.75rem] text-muted">{note}</p>}
       </div>
       <div className="ml-auto flex items-center gap-3">
         {editHref && (
           <Link
             href={editHref}
-            className="py-2 font-sans text-[10px] uppercase tracking-wider text-muted hover:text-gold-deep"
+            className="py-2 font-sans text-[0.6875rem] uppercase tracking-wider text-muted hover:text-gold-deep"
           >
             {t.common.edit}
           </Link>

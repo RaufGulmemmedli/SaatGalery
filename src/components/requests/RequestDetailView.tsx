@@ -49,7 +49,7 @@ export function RequestDetailView({
     <div className="flex min-w-0 flex-col gap-5">
       <Link
         href={backHref ?? base}
-        className="inline-flex w-fit items-center gap-2 py-1 font-sans text-[11px] uppercase tracking-[0.16em] text-muted transition-colors hover:text-gold-deep"
+        className="inline-flex w-fit items-center gap-2 py-1 font-sans text-[0.75rem] uppercase tracking-[0.16em] text-muted transition-colors hover:text-gold-deep"
       >
         <ArrowLeft size={13} strokeWidth={1.5} />
         Sorğular
@@ -216,7 +216,7 @@ export function RequestDetailView({
                     )}
                   </div>
                   <div className="min-w-0 font-sans text-sm">
-                    <p className="text-[10px] uppercase tracking-wider text-muted">
+                    <p className="text-[0.6875rem] uppercase tracking-wider text-muted">
                       {item.brandName}
                     </p>
                     <Link

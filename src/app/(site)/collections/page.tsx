@@ -71,7 +71,7 @@ export default async function CollectionsPage() {
                       {c.name}
                     </h2>
                     {c.tagline && <p className="mt-1.5 text-sm text-muted">{c.tagline}</p>}
-                    <p className="mt-4 font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
+                    <p className="mt-4 font-sans text-[0.6875rem] uppercase tracking-[0.2em] text-gold-deep">
                       {t.collections.productsIn(c._count.products)}
                     </p>
                   </div>

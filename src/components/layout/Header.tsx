@@ -103,7 +103,7 @@ export function Header() {
 
   const navLinkClass = (href: string) =>
     cn(
-      "link-underline whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.18em] transition-colors",
+      "link-underline whitespace-nowrap font-sans text-[0.75rem] uppercase tracking-[0.08em] transition-colors xl:tracking-[0.18em]",
       pathname.startsWith(href) ? "text-gold-deep" : "text-ink hover:text-gold-deep",
     );
 
@@ -157,7 +157,7 @@ export function Header() {
               {searchButton("flex lg:hidden")}
 
               <nav className="hidden lg:block" aria-label="Əsas menyu">
-                <ul className="flex items-center gap-5 xl:gap-8">
+                <ul className="flex items-center gap-4 xl:gap-8">
                   {NAV.slice(0, 3).map((item) => (
                     <li key={item.href}>
                       <Link href={item.href} className={navLinkClass(item.href)}>
@@ -180,9 +180,9 @@ export function Header() {
             </Link>
 
             {/* sağ: axtarış, seçilmişlər, hesab, səbət */}
-            <div className="-mr-2 flex flex-1 items-center justify-end lg:gap-1">
-              <nav className="mr-3 hidden lg:block" aria-label="Əlavə menyu">
-                <ul className="flex items-center gap-5 xl:gap-8">
+            <div className="-mr-2 flex flex-1 items-center justify-end xl:gap-1">
+              <nav className="mr-1 hidden lg:block xl:mr-3" aria-label="Əlavə menyu">
+                <ul className="flex items-center gap-4 xl:gap-8">
                   {NAV.slice(3).map((item) => (
                     <li key={item.href}>
                       <Link href={item.href} className={navLinkClass(item.href)}>
@@ -323,7 +323,7 @@ export function Header() {
 
 function CountDot({ value }: { value: number }) {
   return (
-    <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-deep px-1 font-sans text-[9px] font-medium tabular-nums text-ivory">
+    <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-deep px-1 font-sans text-[0.625rem] font-medium tabular-nums text-ivory">
       {value > 99 ? "99+" : value}
     </span>
   );

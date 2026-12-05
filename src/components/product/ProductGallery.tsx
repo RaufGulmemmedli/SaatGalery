@@ -49,10 +49,10 @@ export function ProductGallery({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:flex-row-reverse lg:items-start lg:gap-6">
+    <div className="flex min-w-0 flex-col gap-4 lg:flex-row-reverse lg:items-start lg:justify-center lg:gap-6">
       {/* əsas şəkil */}
       <div
-        className="relative aspect-[4/5] w-full touch-pan-y overflow-hidden bg-sand lg:flex-1"
+        className="relative aspect-[4/5] w-full touch-pan-y overflow-hidden bg-sand lg:max-w-[max(24rem,calc((100vh-11rem)*0.8))] lg:flex-1"
         // Yaxınlaşdırma yalnız siçanla — toxunuş ekranında "ilişib qalmasın".
         onPointerEnter={(e) => e.pointerType === "mouse" && canZoom && setZoom(true)}
         onPointerLeave={() => setZoom(false)}
@@ -77,13 +77,13 @@ export function ProductGallery({
         </div>
 
         {canZoom && (
-          <p className="pointer-events-none absolute bottom-3 left-3 hidden font-sans text-[10px] uppercase tracking-[0.18em] text-muted lg:block">
+          <p className="pointer-events-none absolute bottom-3 left-3 right-20 hidden font-sans text-[0.6875rem] uppercase tracking-[0.18em] text-muted lg:block">
             {t.product.zoomHint}
           </p>
         )}
 
         {list.length > 1 && (
-          <p className="pointer-events-none absolute bottom-3 right-3 bg-cream/85 px-2 py-1 font-sans text-[11px] tabular-nums text-ink">
+          <p className="pointer-events-none absolute bottom-3 right-3 bg-cream/85 px-2 py-1 font-sans text-[0.75rem] tabular-nums text-ink">
             {index + 1} / {list.length}
           </p>
         )}

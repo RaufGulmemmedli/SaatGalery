@@ -28,7 +28,7 @@ export async function SitePageView({ slug }: { slug: SitePageSlug }) {
           </p>
         )}
 
-        <div className="whitespace-pre-line break-words text-[15px] leading-[1.9] text-charcoal">
+        <div className="whitespace-pre-line break-words text-[0.9375rem] leading-[1.9] text-charcoal">
           {body}
         </div>
       </Container>

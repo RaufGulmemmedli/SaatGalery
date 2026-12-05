@@ -171,16 +171,16 @@ function SellerFields({
           invalid={Boolean(errors.code)}
           className={codeLocked ? `${CONTROL} text-muted` : CONTROL}
         />
-        <p className="mt-1.5 break-all font-sans text-[11px] text-muted">
+        <p className="mt-1.5 break-all font-sans text-[0.75rem] text-muted">
           {origin}/s/{code || "…"}
         </p>
         {codeLocked && (
-          <p className="mt-1.5 font-sans text-[11px] text-muted">
+          <p className="mt-1.5 font-sans text-[0.75rem] text-muted">
             Link artıq açılıb, ona görə kod dəyişdirilmir: paylaşılmış link və QR kodlar işləməlidir.
           </p>
         )}
         {seller && !codeLocked && code !== seller.code && (
-          <p className="mt-1.5 font-sans text-[11px] text-amber-800">
+          <p className="mt-1.5 font-sans text-[0.75rem] text-amber-800">
             Diqqət: kod dəyişəndə satıcının əvvəl paylaşdığı link işləməyəcək.
           </p>
         )}
@@ -213,7 +213,7 @@ function SellerFields({
               Yarat
             </Button>
           </div>
-          <p className="mt-1.5 font-sans text-[11px] text-muted">
+          <p className="mt-1.5 font-sans text-[0.75rem] text-muted">
             Ən azı 8 simvol. Satıcı sonradan öz profilindən dəyişə bilər.
           </p>
         </Field>
@@ -226,7 +226,7 @@ function SellerFields({
         {!seller && (
           <Link
             href="/admin/sellers"
-            className="font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-ink"
+            className="font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-ink"
           >
             {t.common.cancel}
           </Link>

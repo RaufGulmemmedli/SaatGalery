@@ -35,7 +35,7 @@ export function SortSelect({ pathname }: { pathname: string }) {
         id="sort"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 max-w-full appearance-none border border-line bg-transparent pl-3 pr-9 font-sans text-base text-ink transition-colors hover:border-gold focus:border-gold focus:outline-none sm:h-9 sm:pl-4 sm:text-[11px] sm:uppercase sm:tracking-[0.14em]"
+        className="h-11 max-w-full appearance-none border border-line bg-transparent pl-3 pr-9 font-sans text-base text-ink transition-colors hover:border-gold focus:border-gold focus:outline-none sm:h-9 sm:pl-4 sm:text-[0.75rem] sm:uppercase sm:tracking-[0.14em]"
       >
         {SORT_OPTIONS.map((opt) => (
           <option key={opt} value={opt} className="bg-cream text-ink">

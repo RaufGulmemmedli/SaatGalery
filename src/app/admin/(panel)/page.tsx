@@ -26,7 +26,7 @@ function CardLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
+      className="font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
     >
       {children}
     </Link>
@@ -118,7 +118,7 @@ async function DashboardList({
               const body = (
                 <>
                   <span className="min-w-0 break-words font-sans text-sm text-ink">
-                    <span className="block text-[11px] text-muted">{p.brand.name}</span>
+                    <span className="block text-[0.75rem] text-muted">{p.brand.name}</span>
                     {p.model}
                   </span>
                   <span className="shrink-0 font-sans text-xs tabular-nums text-amber-700">

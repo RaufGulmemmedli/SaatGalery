@@ -59,7 +59,7 @@ export function HowItWorks() {
                 <Icon size={19} strokeWidth={1.4} aria-hidden="true" />
               </span>
               <div>
-                <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-gold-deep">
+                <p className="font-sans text-[0.75rem] uppercase tracking-[0.2em] text-gold-deep">
                   Addım {i + 1}
                 </p>
                 <h3 className="mt-1 text-2xl">{title}</h3>
@@ -94,7 +94,7 @@ export function CreditInfo() {
             <h2 className="text-balance-lux text-[clamp(1.9rem,4.2vw,3rem)]">
               Müddəti özünüz seçin
             </h2>
-            <ul className="mt-7 grid grid-cols-4 gap-2">
+            <ul className="mt-7 grid grid-cols-2 gap-2">
               {CREDIT_TERMS.map((term) => (
                 <li key={term} className="border border-line bg-cream py-4 text-center">
                   <span className="block font-display text-3xl font-light tabular-nums">{term}</span>
@@ -202,7 +202,7 @@ export function FeaturedCollections({ collections }: { collections: CollectionIt
                   {c.tagline && (
                     <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{c.tagline}</p>
                   )}
-                  <p className="mt-2 font-sans text-[10px] uppercase tracking-[0.2em] text-gold-deep">
+                  <p className="mt-2 font-sans text-[0.6875rem] uppercase tracking-[0.2em] text-gold-deep">
                     {t.collections.productsIn(c._count.products)}
                   </p>
                 </div>
@@ -313,7 +313,7 @@ export function ShopByBrand({ brands }: { brands: BrandItem[] }) {
                     {b.name}
                   </span>
                 )}
-                <span className="font-sans text-[10px] uppercase tracking-[0.18em] text-muted">
+                <span className="font-sans text-[0.6875rem] uppercase tracking-[0.18em] text-muted">
                   {t.brands.products(b._count.products)}
                 </span>
               </Link>
@@ -351,22 +351,23 @@ export function Faq() {
 
   return (
     <Section tone="sand" id="suallar">
-      <Container narrow>
+      <Container>
+        <div className="mx-auto max-w-6xl">
         <SectionHeader title="Tez-tez verilən suallar" align="center" />
 
         <div className="border-t border-line">
           {FAQ.map((item) => (
             <details key={item.q} className="group border-b border-line">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-sans text-[15px] text-ink [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 font-sans text-lg text-ink [&::-webkit-details-marker]:hidden">
                 {item.q}
                 <ChevronDown
-                  size={18}
+                  size={22}
                   strokeWidth={1.4}
                   className="shrink-0 text-gold-deep transition-transform group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
-              <p className="pb-5 text-sm leading-relaxed text-muted">{item.a}</p>
+              <p className="pb-6 text-base leading-relaxed text-muted">{item.a}</p>
             </details>
           ))}
         </div>
@@ -386,6 +387,7 @@ export function Faq() {
               WhatsApp ilə yazın
             </a>
           )}
+        </div>
         </div>
       </Container>
     </Section>

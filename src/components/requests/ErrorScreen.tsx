@@ -35,7 +35,7 @@ export function ErrorScreen({
         Məlumatı yükləmək alınmadı. İnternet bağlantısını yoxlayıb yenidən cəhd edin.
       </p>
       {error.digest && (
-        <p className="mt-3 break-all font-sans text-[10px] tracking-wider text-muted">
+        <p className="mt-3 break-all font-sans text-[0.6875rem] tracking-wider text-muted">
           ID: {error.digest}
         </p>
       )}

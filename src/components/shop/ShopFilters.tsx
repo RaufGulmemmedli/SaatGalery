@@ -158,7 +158,7 @@ export function ShopFilters({ options, pathname, total, hideBrand = false }: Pro
       )}
 
       <fieldset className="min-w-0">
-        <legend className="mb-4 font-sans text-[11px] uppercase tracking-[0.16em] text-ink">
+        <legend className="mb-4 font-sans text-[0.75rem] uppercase tracking-[0.16em] text-ink">
           Nağd qiymət (₼)
         </legend>
         <form
@@ -238,7 +238,7 @@ export function ShopFilters({ options, pathname, total, hideBrand = false }: Pro
       {/* desktop sütun */}
       <aside className="hidden lg:block" aria-label={t.shop.filters}>
         <div className="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto pr-1">
-          <h2 className="mb-8 font-sans text-[11px] uppercase tracking-[0.22em] text-gold-deep">
+          <h2 className="mb-8 font-sans text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep">
             {t.shop.filters}
           </h2>
           {body(`${uid}-d`)}
@@ -309,7 +309,7 @@ export function ShopFilters({ options, pathname, total, hideBrand = false }: Pro
 function CountLabel({ name, count }: { name: string; count: number }) {
   return (
     <span>
-      {name} <span className="font-sans text-[11px] tabular-nums text-muted">({count})</span>
+      {name} <span className="font-sans text-[0.75rem] tabular-nums text-muted">({count})</span>
     </span>
   );
 }
@@ -317,7 +317,7 @@ function CountLabel({ name, count }: { name: string; count: number }) {
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-4 font-sans text-[11px] uppercase tracking-[0.16em] text-ink">
+      <legend className="mb-4 font-sans text-[0.75rem] uppercase tracking-[0.16em] text-ink">
         {title}
       </legend>
       <div className="flex max-h-64 flex-col gap-3 overflow-y-auto p-0.5 pr-1">{children}</div>

@@ -68,7 +68,7 @@ export function RequestCard({ request }: { request: AccountRequest }) {
           <h3 className="font-sans text-sm font-medium tabular-nums">{request.requestNo}</h3>
           <p className="mt-1 text-xs text-muted">{dateFormat.format(request.createdAt)}</p>
         </div>
-        <Badge tone={tone} className="text-[10px]">
+        <Badge tone={tone} className="text-[0.6875rem]">
           {STATUS_LABELS[request.status]}
         </Badge>
       </header>
@@ -115,7 +115,7 @@ export function RequestCard({ request }: { request: AccountRequest }) {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-muted">{item.brandName}</p>
+              <p className="text-[0.75rem] uppercase tracking-[0.16em] text-muted">{item.brandName}</p>
               {item.product?.isActive ? (
                 <Link
                   href={`/product/${item.product.slug}`}

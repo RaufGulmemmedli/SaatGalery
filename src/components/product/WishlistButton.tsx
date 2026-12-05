@@ -46,7 +46,7 @@ export function WishlistButton({
     >
       <Heart size={size} strokeWidth={1.3} fill={active ? "currentColor" : "none"} />
       {withLabel && (
-        <span className="font-sans text-[11px] uppercase tracking-[0.16em]">{label}</span>
+        <span className="font-sans text-[0.75rem] uppercase tracking-[0.16em]">{label}</span>
       )}
     </button>
   );

@@ -77,7 +77,7 @@ export function CatalogView({
 
         <div className="min-w-0">
           <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
-            <p className="font-sans text-[11px] uppercase tracking-[0.18em] text-muted">
+            <p className="font-sans text-[0.75rem] uppercase tracking-[0.18em] text-muted">
               {t.shop.results(result.total)}
             </p>
             <Suspense fallback={null}>

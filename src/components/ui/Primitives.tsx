@@ -30,7 +30,7 @@ export function Badge({
     <span
       title={title}
       className={cn(
-        "inline-flex items-center border px-2.5 py-1 font-sans text-[9px] uppercase tracking-[0.18em]",
+        "inline-flex items-center border px-2.5 py-1 font-sans text-[0.625rem] uppercase tracking-[0.18em]",
         badgeTones[tone],
         className,
       )}
@@ -54,8 +54,8 @@ export function Price({
   className?: string;
 }) {
   const sizes = {
-    sm: "text-[13px]",
-    md: "text-[15px]",
+    sm: "text-[0.875rem]",
+    md: "text-[0.9375rem]",
     lg: "text-2xl sm:text-3xl",
   } as const;
 
@@ -103,7 +103,7 @@ export function MonthlyFrom({
   className?: string;
 }) {
   return (
-    <p className={cn("font-sans text-[13px] leading-snug text-gold-deep", className)}>
+    <p className={cn("font-sans text-[0.875rem] leading-snug text-gold-deep", className)}>
       ayda{" "}
       <strong className="font-medium tabular-nums">
         {formatAzn(monthlyFromQepik(creditPriceQepik))}

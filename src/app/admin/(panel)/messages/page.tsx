@@ -81,7 +81,7 @@ export default async function AdminMessagesPage({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="min-w-0 break-words font-sans text-sm font-medium">{m.fullName}</p>
-                <span className="flex items-center gap-2 font-sans text-[11px] text-muted">
+                <span className="flex items-center gap-2 font-sans text-[0.75rem] text-muted">
                   {!m.isRead && <Badge tone="gold">Yeni</Badge>}
                   {formatBakuDateTime(m.createdAt)}
                 </span>

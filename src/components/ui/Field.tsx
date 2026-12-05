@@ -21,13 +21,13 @@ export function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-2 flex items-baseline gap-2 font-sans text-[11px] uppercase tracking-[0.16em] text-muted"
+      className="mb-2 flex items-baseline gap-2 font-sans text-[0.75rem] uppercase tracking-[0.16em] text-muted"
     >
       <span>
         {children}
         {required && <span className="ml-1 text-gold-deep">*</span>}
       </span>
-      {hint && <span className="text-[11px] normal-case tracking-normal text-muted">{hint}</span>}
+      {hint && <span className="text-[0.75rem] normal-case tracking-normal text-muted">{hint}</span>}
     </label>
   );
 }

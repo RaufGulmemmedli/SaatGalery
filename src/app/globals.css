@@ -48,8 +48,27 @@
     border-color: var(--color-line);
   }
 
+  /* Tailwind 4 düymələrə "əl" kursoru vermir — klik olunan hər şey üçün qaytarılır. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Bütün rem ölçülərini (yazılar, düymələr, boşluqlar) birlikdə böyüdür.
+       Faizlə yazılıb ki, brauzerdəki şrift ölçüsü ayarı işləməkdə davam etsin. */
+    font-size: 106.25%;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 112.5%;
+    }
   }
 
   body {
@@ -108,11 +127,11 @@
 
   /* Kiçik, aralıqlı, böyük hərfli etiket */
   .eyebrow {
-    @apply font-sans text-[11px] font-medium uppercase tracking-[0.28em] text-gold-deep;
+    @apply font-sans text-[0.75rem] font-medium uppercase tracking-[0.28em] text-gold-deep;
   }
 
   .label-muted {
-    @apply font-sans text-[11px] uppercase tracking-[0.2em] text-muted;
+    @apply font-sans text-[0.75rem] uppercase tracking-[0.2em] text-muted;
   }
 
   /* Alt xətti animasiya ilə açılan link */
@@ -143,7 +162,7 @@
 
 @layer utilities {
   .container-lux {
-    @apply mx-auto w-full max-w-[1480px] px-5 sm:px-8 lg:px-12;
+    @apply w-full px-5 sm:px-8 lg:px-12;
   }
 
   .container-narrow {

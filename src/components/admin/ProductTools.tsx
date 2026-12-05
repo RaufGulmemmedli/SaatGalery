@@ -102,7 +102,7 @@ export function QuickDiscount({
                 onChange={(e) => setCash(e.target.value)}
                 className="bg-cream py-2"
               />
-              <p className="mt-1.5 font-sans text-[11px] tabular-nums text-muted">
+              <p className="mt-1.5 font-sans text-[0.75rem] tabular-nums text-muted">
                 Yekun nağd: {cashPreview === null ? "—" : formatAzn(cashPreview)}
               </p>
             </Field>
@@ -121,7 +121,7 @@ export function QuickDiscount({
                 onChange={(e) => setCredit(e.target.value)}
                 className="bg-cream py-2"
               />
-              <p className="mt-1.5 font-sans text-[11px] tabular-nums text-muted">
+              <p className="mt-1.5 font-sans text-[0.75rem] tabular-nums text-muted">
                 Yekun kredit:{" "}
                 {creditPreview === null
                   ? "—"
@@ -185,7 +185,7 @@ export function CsvImport() {
           Boş “ehtiyat” — ehtiyat izlənmir. Bir neçə şəkil linki “|” ilə ayrılır. Eyni brend və
           model artıq varsa, sətir buraxılır. Excel-də “CSV UTF-8” kimi saxlayın.
         </p>
-        <p className="mt-2 break-all text-[10px]">{CSV_COLUMNS}</p>
+        <p className="mt-2 break-all text-[0.6875rem]">{CSV_COLUMNS}</p>
       </div>
 
       <Button type="button" variant="ghost" size="sm" className="w-fit px-0" onClick={downloadTemplate}>
@@ -201,7 +201,7 @@ export function CsvImport() {
             type="file"
             accept=".csv,text/csv"
             required
-            className="w-full border border-line bg-transparent px-4 py-2.5 font-sans text-xs text-ink file:mr-4 file:border-0 file:bg-sand file:px-3 file:py-1.5 file:font-sans file:text-[10px] file:uppercase file:tracking-wider file:text-gold-deep"
+            className="w-full border border-line bg-transparent px-4 py-2.5 font-sans text-xs text-ink file:mr-4 file:border-0 file:bg-sand file:px-3 file:py-1.5 file:font-sans file:text-[0.6875rem] file:uppercase file:tracking-wider file:text-gold-deep"
           />
         </Field>
 

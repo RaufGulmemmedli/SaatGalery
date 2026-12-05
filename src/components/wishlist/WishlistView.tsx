@@ -79,7 +79,7 @@ export function WishlistView() {
   return (
     <>
       <div className="mb-8 flex items-center justify-between gap-4 border-b border-line pb-5">
-        <p className="font-sans text-[11px] uppercase tracking-[0.18em] text-muted">
+        <p className="font-sans text-[0.75rem] uppercase tracking-[0.18em] text-muted">
           {t.shop.results(visible.length)}
         </p>
         <Button variant="ghost" size="sm" onClick={clear} className="px-0 sm:px-0">

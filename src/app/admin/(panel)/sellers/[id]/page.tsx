@@ -106,7 +106,7 @@ export default async function AdminSellerPage({ params }: { params: Promise<{ id
               canSeeRequests && (
                 <Link
                   href={`/admin/requests?seller=${seller.id}`}
-                  className="font-sans text-[10px] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
+                  className="font-sans text-[0.6875rem] uppercase tracking-[0.16em] text-muted hover:text-gold-deep"
                 >
                   {t.common.viewAll}
                 </Link>
