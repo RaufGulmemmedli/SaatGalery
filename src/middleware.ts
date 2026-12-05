@@ -8,6 +8,7 @@ import {
   verifySellerToken,
   verifySessionToken,
 } from "@/lib/session";
+import { REF_COOKIE, REF_TTL_SECONDS, refCookieValue, SELLER_CODE_PATTERN } from "@/lib/seller-code";
 
 /**
  * İlk müdafiə qatı: yalnız token imzası yoxlanılır. Hesabın aktivliyi və konkret
@@ -27,8 +28,28 @@ const AREAS = [
   { prefix: "/register", login: "/register", home: "/account", cookie: CUSTOMER_COOKIE, verify: verifyCustomerToken },
 ] as const;
 
+/**
+ * Satıcının müraciət forması da onun linkidir: sonradan saytda yazılan mesaj və
+ * sorğu həmin satıcıya getsin. Kod aktiv satıcınındırmı, oxunanda yoxlanılır.
+ */
+function rememberSeller(request: NextRequest, code: string) {
+  const response = NextResponse.next();
+  if (request.method === "GET" && SELLER_CODE_PATTERN.test(code)) {
+    response.cookies.set(REF_COOKIE, refCookieValue(code), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: REF_TTL_SECONDS,
+    });
+  }
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
+  const form = /^\/muraciet\/([^/]+)\/?$/.exec(pathname);
+  if (form) return rememberSeller(request, form[1].toLowerCase());
   const area = AREAS.find((a) => pathname === a.prefix || pathname.startsWith(a.prefix + "/"));
   if (!area) return NextResponse.next();
 
@@ -79,5 +100,6 @@ export const config = {
     "/checkout/:path*",
     "/login",
     "/register",
+    "/muraciet/:code",
   ],
 };

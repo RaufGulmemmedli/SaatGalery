@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { takeIpAttempt } from "@/lib/login-guard";
 import { REF_COOKIE, REF_TTL_SECONDS, refCookieValue } from "@/lib/referral";
 import { SELLER_CODE_PATTERN } from "@/lib/seller-code";
 import { bakuDay } from "@/components/seller/datetime";
@@ -81,7 +82,7 @@ export async function GET(
     maxAge: REF_TTL_SECONDS,
   });
 
-  if (seller && isRealVisit(request)) {
+  if (seller && isRealVisit(request) && (await takeIpAttempt("visit"))) {
     try {
       const day = bakuDay();
       await prisma.sellerVisit.upsert({

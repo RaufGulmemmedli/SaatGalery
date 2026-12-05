@@ -5,6 +5,7 @@ import type { ActorKind } from "@prisma/client";
 import { buttonClass } from "@/components/ui/Button";
 import { creditSchedule, PAYMENT_LABELS, RELATION_LABELS, STATUS_LABELS } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
+import { getSiteOrigin } from "@/lib/site-origin";
 import type { RequestDetail, SellerOption } from "@/server/credit/queries";
 import { OPEN_STATUSES, requestsPath, type Viewer } from "@/server/credit/scope";
 import { AssignForm } from "./AssignForm";
@@ -13,6 +14,7 @@ import { formatBakuDateTime, formatPhone } from "./format";
 import { IdDocuments } from "./IdDocuments";
 import { NoteForm } from "./NoteForm";
 import { StatusForm } from "./StatusForm";
+import { TrackLink } from "./TrackLink";
 import { Alert, Card, RequestStatusBadge } from "./ui";
 
 const ACTOR_LABELS: Record<ActorKind, string> = {
@@ -22,7 +24,7 @@ const ACTOR_LABELS: Record<ActorKind, string> = {
   SYSTEM: "Sistem",
 };
 
-export function RequestDetailView({
+export async function RequestDetailView({
   viewer,
   request,
   sellers,
@@ -42,6 +44,7 @@ export function RequestDetailView({
   const canDelete = viewer.area === "admin" && viewer.canWrite && viewer.canDocuments;
   const plan = creditSchedule(request);
   const cash = request.paymentType === "CASH";
+  const trackUrl = `${await getSiteOrigin()}/status/${request.trackToken}`;
   const fullName = `${request.firstName} ${request.lastName}`;
   const due = request.nextCallAt && request.nextCallAt.getTime() <= Date.now();
   const { items: duplicates, hasHidden } = request.duplicates;
@@ -133,11 +136,17 @@ export function RequestDetailView({
               <Row label="Ad, soyad">{fullName}</Row>
               <Row label="Ünvan">{request.address}</Row>
               <Row label="Hesab">
-                {request.customer.fullName} ·{" "}
-                <a href={`tel:${request.customer.phone}`} className="underline">
-                  {formatPhone(request.customer.phone)}
-                </a>
-                {!request.customer.isActive && " (hesab deaktivdir)"}
+                {request.customer ? (
+                  <>
+                    {request.customer.fullName} ·{" "}
+                    <a href={`tel:${request.customer.phone}`} className="underline">
+                      {formatPhone(request.customer.phone)}
+                    </a>
+                    {!request.customer.isActive && " (hesab deaktivdir)"}
+                  </>
+                ) : (
+                  "Hesabsız — satıcının müraciət forması ilə göndərilib"
+                )}
               </Row>
               {!cash && (
                 <Row label="Aktiv gecikmə">
@@ -270,6 +279,13 @@ export function RequestDetailView({
         </div>
 
         <div id="request-actions" className="flex min-w-0 scroll-mt-20 flex-col gap-5">
+          <Card title="Müştəri üçün status linki">
+            <p className="mb-3 font-sans text-sm leading-relaxed text-muted">
+              Müştəri bu linkdən sifarişinin vəziyyətinə girişsiz baxır.
+            </p>
+            <TrackLink url={trackUrl} phone={request.phone} requestNo={request.requestNo} showUrl />
+          </Card>
+
           {canWrite && (
             <>
               <Card title="Status">

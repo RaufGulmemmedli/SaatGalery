@@ -24,6 +24,35 @@ export function getSellerNewRequestCount(sellerId: string) {
   return prisma.creditRequest.count({ where: { sellerId, status: "NEW" } });
 }
 
+export function getSellerUnreadMessageCount(sellerId: string) {
+  return prisma.contactMessage.count({ where: { sellerId, sellerReadAt: null } });
+}
+
+const MESSAGES_PER_PAGE = 20;
+
+export async function listSellerMessages(sellerId: string, page: number) {
+  const total = await prisma.contactMessage.count({ where: { sellerId } });
+  const totalPages = Math.max(1, Math.ceil(total / MESSAGES_PER_PAGE));
+  const current = Math.min(Math.max(1, page), totalPages);
+  const items = await prisma.contactMessage.findMany({
+    where: { sellerId },
+    orderBy: { createdAt: "desc" },
+    skip: (current - 1) * MESSAGES_PER_PAGE,
+    take: MESSAGES_PER_PAGE,
+    select: {
+      id: true,
+      fullName: true,
+      phone: true,
+      email: true,
+      subject: true,
+      body: true,
+      createdAt: true,
+      sellerReadAt: true,
+    },
+  });
+  return { items, total, page: current, totalPages };
+}
+
 export async function getSellerStats(sellerId: string) {
   const today = bakuDay();
   // Bu gün daxil olmaqla son 30 gün
@@ -73,6 +102,7 @@ export async function getSellerNewRequests(sellerId: string, take = 5) {
       select: {
         id: true,
         requestNo: true,
+        trackToken: true,
         firstName: true,
         lastName: true,
         phone: true,

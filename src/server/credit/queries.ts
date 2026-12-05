@@ -33,6 +33,7 @@ export async function listRequests(viewer: Viewer, filters: RequestFilters) {
     select: {
       id: true,
       requestNo: true,
+      trackToken: true,
       status: true,
       createdAt: true,
       firstName: true,
@@ -53,16 +54,20 @@ export async function listRequests(viewer: Viewer, filters: RequestFilters) {
 
   // Təkrar sorğu nişanı: yalnız "var/yox" məlumatı istifadə olunur.
   // Şərt detal səhifəsi ilə eynidir: eyni müştəri, ya da sorğu / hesab nömrəsi.
+  // Satıcının forması ilə gələn sorğuda hesab yoxdur
+  const customerIds = rows.flatMap((r) => (r.customerId ? [r.customerId] : []));
   const [byPhone, byCustomer] = rows.length
     ? await Promise.all([
         prisma.creditRequest.groupBy({
           by: ["phone"],
-          where: { phone: { in: rows.flatMap((r) => [r.phone, r.customer.phone]) } },
+          where: {
+            phone: { in: rows.flatMap((r) => (r.customer ? [r.phone, r.customer.phone] : [r.phone])) },
+          },
           _count: { _all: true },
         }),
         prisma.creditRequest.groupBy({
           by: ["customerId"],
-          where: { customerId: { in: rows.map((r) => r.customerId) } },
+          where: { customerId: { in: customerIds } },
           _count: { _all: true },
         }),
       ])
@@ -84,12 +89,13 @@ export async function listRequests(viewer: Viewer, filters: RequestFilters) {
     allCount: grouped.reduce((sum, g) => sum + g._count._all, 0),
     items: rows.map(({ customerId, customer, seller, ...r }) => ({
       ...r,
+      viaForm: customerId === null,
       sellerName: seller?.fullName ?? null,
       hasDuplicate:
-        dupCustomers.has(customerId) ||
+        (customerId !== null && dupCustomers.has(customerId)) ||
         // sorğunun öz nömrəsi sayğacda özünü də sayır
         (phoneCounts.get(r.phone) ?? 0) > 1 ||
-        (customer.phone !== r.phone && phoneCounts.has(customer.phone)),
+        (customer !== null && customer.phone !== r.phone && phoneCounts.has(customer.phone)),
     })),
   };
 }
@@ -113,6 +119,7 @@ export async function getRequestDetail(viewer: Viewer, id: string) {
     select: {
       id: true,
       requestNo: true,
+      trackToken: true,
       status: true,
       createdAt: true,
       firstName: true,
@@ -161,8 +168,9 @@ export async function getRequestDetail(viewer: Viewer, id: string) {
   const sameCustomerOrPhone = {
     id: { not: request.id },
     OR: [
-      { customerId: request.customerId },
-      { phone: { in: [request.phone, request.customer.phone] } },
+      // `customerId: null` şərti bütün hesabsız sorğuları "təkrar" sayardı
+      ...(request.customerId ? [{ customerId: request.customerId }] : []),
+      { phone: { in: [request.phone, ...(request.customer ? [request.customer.phone] : [])] } },
     ],
   };
 

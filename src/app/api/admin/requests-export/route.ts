@@ -112,7 +112,7 @@ async function exportCsv(request: NextRequest) {
       r.firstName,
       r.lastName,
       localPhone(r.phone),
-      localPhone(r.customer.phone),
+      r.customer ? localPhone(r.customer.phone) : "Hesabsız (satıcı forması)",
       r.address,
       r.seller?.fullName ?? "Təyin edilməyib",
       plan ? (r.hasActiveDelay ? "Bəli" : "Xeyr") : "",

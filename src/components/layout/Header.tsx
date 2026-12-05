@@ -1,11 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Logo } from "@/components/brand/Logo";
 import { useCart, cartCount } from "@/store/cart";
 import { useWishlist } from "@/store/wishlist";
 import { cn } from "@/lib/utils";
@@ -175,8 +175,12 @@ export function Header() {
               aria-label={t.brand.name}
               className="shrink-0 text-ink transition-opacity hover:opacity-70"
             >
-              <Logo size={21} className="sm:hidden" />
-              <Logo size={25} className="hidden sm:inline-flex" />
+              <NavLogo
+                className={cn(
+                  "transition-all duration-500",
+                  scrolled ? "h-9 sm:h-11" : "h-10 sm:h-14",
+                )}
+              />
             </Link>
 
             {/* sağ: axtarış, seçilmişlər, hesab, səbət */}
@@ -277,7 +281,7 @@ export function Header() {
             transition={{ duration: 0.25 }}
           >
             <div className="container-lux flex h-20 items-center justify-between">
-              <Logo size={21} />
+              <NavLogo className="h-10" />
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
@@ -318,6 +322,20 @@ export function Header() {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+/** Nav-ın loqosu; ölçü hündürlüklə verilir, en nisbətə görə hesablanır */
+function NavLogo({ className }: { className: string }) {
+  return (
+    <Image
+      src="/brand/saat-gallery.png"
+      alt={t.brand.name}
+      width={148}
+      height={56}
+      priority
+      className={cn("w-auto", className)}
+    />
   );
 }
 

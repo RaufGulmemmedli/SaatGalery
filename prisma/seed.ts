@@ -27,7 +27,8 @@ async function seedAdmin() {
       role: "SUPERADMIN",
       isActive: true,
     },
-    update: { fullName, role: "SUPERADMIN", isActive: true },
+    // Mövcud hesaba toxunulmur: seed deaktiv edilmiş admini geri qaytarmamalıdır
+    update: {},
   });
   console.log(`[seed] admin hazırdır: ${email}`);
 }

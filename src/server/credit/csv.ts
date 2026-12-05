@@ -4,6 +4,8 @@ export function csvCell(value: string | number | null | undefined): string {
   let s = value === null || value === undefined ? "" : String(value);
   // Formula injection: Excel bu simvollarla başlayan xananı düstur kimi icra edə bilər
   if (/^[\t\r\n]/.test(s) || /^\s*[=+\-@＝＋－＠]/.test(s)) s = `'${s}`;
+  // Excel-in siyahı ayırıcısı "," olanda xana vergüldən bölünür
+  s = s.replace(/(,\s*)([=+\-@＝＋－＠])/g, "$1'$2");
   return /[";\r\n\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

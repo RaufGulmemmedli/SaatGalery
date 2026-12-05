@@ -51,6 +51,7 @@ export async function sellerLogin(
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "E-poçt və şifrəni yazın.", email };
+  if (email.length > 254 || password.length > 200) return { error: INVALID_LOGIN };
 
   const next = safeSellerNext(formData.get("next"));
 
@@ -68,7 +69,7 @@ export async function sellerLogin(
       prisma.seller.update({ where: { id: seller.id }, data: patch }),
     );
     if (result !== "ok") return { error: INVALID_LOGIN, email };
-    release();
+    await release();
     // Deaktivlik yalnız düzgün şifrədən sonra bildirilir
     if (!seller.isActive) {
       return { error: "Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.", email };
@@ -113,6 +114,20 @@ function checkCurrentPassword(seller: SellerRow, password: string) {
   return checkPassword(seller, password, ({ failedLogins, lockedUntil }) =>
     prisma.seller.update({ where: { id: seller.id }, data: { failedLogins, lockedUntil } }),
   );
+}
+
+/** Satıcı yalnız öz mesajının oxundu nişanını dəyişir */
+export async function setSellerMessageRead(formData: FormData): Promise<void> {
+  const seller = await getSeller();
+  if (!seller) redirect("/seller/login?expired=1");
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await prisma.contactMessage.updateMany({
+    where: { id, sellerId: seller.id },
+    data: { sellerReadAt: formData.get("read") === "1" ? new Date() : null },
+  });
+  revalidatePath("/seller", "layout");
+  revalidatePath("/admin/messages");
 }
 
 export async function updateSellerProfile(

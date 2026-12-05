@@ -45,7 +45,7 @@ export type AdminFormState = {
   details?: string[];
 };
 
-const IMAGE_URL_MESSAGE = "Şəkil linki https:// ilə başlamalıdır (və ya şəkli yükləyin).";
+const IMAGE_URL_MESSAGE = "Kənar saytın şəkil linki qəbul edilmir — şəkli yükləyin.";
 
 function authFail(error: unknown): AdminFormState {
   if (error instanceof AuthError) {
@@ -633,7 +633,7 @@ export async function importProductsCsv(
               .filter(Boolean),
           ),
         ].slice(0, 12);
-        if (!images.every(isSafeImageUrl)) throw new RowError("sekil_url https:// ilə başlamalıdır");
+        if (!images.every(isSafeImageUrl)) throw new RowError("sekil_url kənar sayt ola bilməz — yalnız saytda yüklənmiş şəklin linki");
 
         const brand = await findOrCreateTaxonomy("brand", brandName);
         const duplicate = await prisma.product.findFirst({

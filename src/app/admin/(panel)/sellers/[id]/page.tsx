@@ -9,6 +9,7 @@ import {
 import { adminPageAccess } from "@/components/admin/people/guard";
 import { ActiveBadge, NoAccess, PageTitle } from "@/components/admin/people/PageParts";
 import { RequestList } from "@/components/admin/people/RequestList";
+import { CopyButton } from "@/components/admin/people/CopyButton";
 import { SellerForm } from "@/components/admin/people/SellerForm";
 import { SellerLink } from "@/components/admin/people/SellerLink";
 import { t } from "@/lib/i18n";
@@ -37,7 +38,7 @@ export default async function AdminSellerPage({ params }: { params: Promise<{ id
   ]);
   if (!detail) notFound();
 
-  const { seller, total, last30, recent } = detail;
+  const { seller, codeLocked, total, last30, recent } = detail;
   const canWrite = can(user.role, "seller.write");
   const canSeeRequests = can(user.role, "request.read");
   const canMove = canWrite && can(user.role, "request.write");
@@ -100,6 +101,17 @@ export default async function AdminSellerPage({ params }: { params: Promise<{ id
             )}
           </AdminCard>
 
+          {seller.isActive && (
+            <AdminCard title="Kredit müraciət forması linki">
+              <div className="flex flex-col items-start gap-3">
+                <p className="w-full break-all border border-line bg-sand px-4 py-3 font-sans text-sm">
+                  {`${origin}/muraciet/${seller.code}`}
+                </p>
+                <CopyButton text={`${origin}/muraciet/${seller.code}`} label="Linki kopyala" />
+              </div>
+            </AdminCard>
+          )}
+
           <AdminCard
             title="Son sorğular"
             action={
@@ -136,7 +148,7 @@ export default async function AdminSellerPage({ params }: { params: Promise<{ id
                 }}
                 takenCodes={codes.filter((c) => c !== seller.code)}
                 origin={origin}
-                codeLocked={total.visits > 0}
+                codeLocked={codeLocked}
               />
             </AdminCard>
 

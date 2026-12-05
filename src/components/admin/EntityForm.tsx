@@ -214,7 +214,7 @@ export function EntityForm({
   );
 }
 
-/** Fayl yükləmə və ya hazır link; dəyər adi input kimi formaya düşür */
+/** Fayl yükləmə və ya saytda yüklənmiş şəklin linki; dəyər adi input kimi formaya düşür */
 function ImageField({
   id,
   name,
@@ -283,7 +283,7 @@ function ImageField({
         name={name}
         value={url}
         onChange={(e) => setUrl(e.target.value)}
-        placeholder="https://…"
+        placeholder="Saytda yüklənmiş şəklin linki"
         invalid={Boolean(error)}
       />
       <input

@@ -112,7 +112,7 @@ export async function loginCustomer(_prev: AuthState, formData: FormData): Promi
       prisma.customer.update({ where: { id: customer.id }, data: patch }),
     );
     if (result !== "ok") return { error: INVALID_LOGIN };
-    release();
+    await release();
     // Yalnız düzgün şifrədən sonra bildirilir
     if (!customer.isActive) return { error: INACTIVE_ACCOUNT };
 

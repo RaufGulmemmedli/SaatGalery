@@ -52,6 +52,11 @@ async function upload(bucket: string, isPublic: boolean, key: string, buf: Buffe
     if (!data) {
       const { error } = await client.storage.createBucket(bucket, { public: isPublic });
       if (error && !/already exists/i.test(error.message)) throw error;
+      // "Artıq var" cavabından sonra ayarı təsdiqləmədən yazmaq olmaz
+      const check = await client.storage.getBucket(bucket);
+      if (check.data?.public !== isPublic) {
+        throw new Error(`"${bucket}" bucket-inin publiklik ayarı təsdiqlənmədi.`);
+      }
     } else if (data.public !== isPublic) {
       // Gizli sənəd bucket-i səhvən publik edilibsə, yazmaqdan imtina edilir.
       throw new Error(`"${bucket}" bucket-inin publiklik ayarı səhvdir.`);

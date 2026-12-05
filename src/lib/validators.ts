@@ -33,9 +33,15 @@ const phoneSchema = z
   .min(1, t.errors.required)
   .refine(isValidAzPhone, t.errors.invalidPhone);
 
+/** RFC 5321 həddi; həddsiz mətn bazanı doldurub siyahı səhifələrini çökdürərdi */
+const MAX_EMAIL = 254;
+/** Yoxlanılan şifrənin həddi (bcrypt onsuz da yalnız ilk 72 baytı oxuyur) */
+const MAX_PASSWORD_INPUT = 200;
+
 const optionalEmail = z
   .string()
   .trim()
+  .max(MAX_EMAIL, t.errors.tooLong(MAX_EMAIL))
   .optional()
   .transform((v) => (v && v.length > 0 ? v : undefined))
   .refine((v) => v === undefined || z.string().email().safeParse(v).success, t.errors.invalidEmail);
@@ -98,13 +104,18 @@ export const BANNER_SLOTS = ["HERO", "HOME_MID", "SHOP_TOP"] as const;
 /* -------------------------------------------------------------------------- */
 
 export const cartLineSchema = z.object({
-  slug: z.string().trim().min(1),
+  slug: z.string().trim().min(1).max(200),
   quantity: z.coerce.number().int().min(1).max(10),
 });
 
 export const contactSchema = z.object({
   fullName: trimmed(120).min(3, t.errors.tooShort(3)),
-  phone: optionalText(40),
+  phone: z
+    .string()
+    .trim()
+    .max(40, t.errors.tooLong(40))
+    .regex(/^(\+?[\d\s().-]{7,})?$/, t.errors.invalidPhone)
+    .transform((v) => (v ? v : undefined)),
   email: optionalEmail,
   subject: optionalText(160),
   body: trimmed(3000).min(10, t.errors.tooShort(10)),
@@ -117,22 +128,44 @@ export const contactSchema = z.object({
 /** +994XXXXXXXXX formasına gətirir */
 export const phoneNumberSchema = phoneSchema.transform(normalizePhone);
 
-const newPassword = z.string().min(8, t.errors.tooShort(8)).max(72, t.errors.tooLong(72));
+/** Ən çox yoxlanılan şifrələr — toplu təxmin hücumunda ilk sınananlar */
+const COMMON_PASSWORDS = new Set([
+  "12345678", "123456789", "1234567890", "87654321", "123123123", "11223344",
+  "password", "password1", "passw0rd", "qwerty123", "qwertyui", "qwerty12",
+  "1q2w3e4r", "1qaz2wsx", "abc12345", "admin123", "azerbaycan", "saatgallery",
+]);
+export const WEAK_PASSWORD_MESSAGE = "Bu şifrə çox asandır. Başqa şifrə seçin.";
 
-export const customerRegisterSchema = z.object({
-  fullName: trimmed(120).min(3, t.errors.tooShort(3)),
-  phone: phoneNumberSchema,
-  password: newPassword,
-});
+export function isWeakPassword(password: string): boolean {
+  return COMMON_PASSWORDS.has(password.toLowerCase()) || /^(.)\1+$/.test(password);
+}
+
+const newPassword = z
+  .string()
+  .min(8, t.errors.tooShort(8))
+  .max(72, t.errors.tooLong(72))
+  .refine((p) => !isWeakPassword(p), WEAK_PASSWORD_MESSAGE);
+
+export const customerRegisterSchema = z
+  .object({
+    fullName: trimmed(120).min(3, t.errors.tooShort(3)),
+    phone: phoneNumberSchema,
+    password: newPassword,
+  })
+  // Öz nömrəsi şifrə ola bilməz
+  .refine((d) => !d.password.replace(/\D/g, "").includes(d.phone.slice(-9)), {
+    path: ["password"],
+    message: WEAK_PASSWORD_MESSAGE,
+  });
 
 export const customerLoginSchema = z.object({
   phone: phoneNumberSchema,
-  password: z.string().min(1, t.errors.required),
+  password: z.string().min(1, t.errors.required).max(MAX_PASSWORD_INPUT),
 });
 
 export const passwordChangeSchema = z
   .object({
-    currentPassword: z.string().min(1, t.errors.required),
+    currentPassword: z.string().min(1, t.errors.required).max(MAX_PASSWORD_INPUT),
     newPassword,
     confirmPassword: z.string(),
   })
@@ -188,13 +221,13 @@ export const creditRequestSchema = cashOrderSchema
 export type CreditRequestInput = z.infer<typeof creditRequestSchema>;
 
 export const requestStatusSchema = z.object({
-  requestId: z.string().trim().min(1),
+  requestId: z.string().trim().min(1).max(40),
   status: z.enum(REQUEST_STATUSES),
   reason: optionalText(500),
 });
 
 export const requestNoteSchema = z.object({
-  requestId: z.string().trim().min(1),
+  requestId: z.string().trim().min(1).max(40),
   note: trimmed(2000).min(2, t.errors.tooShort(2)),
   nextCallAt: optionalText(40),
 });
@@ -207,6 +240,7 @@ const emailLower = z
   .string()
   .trim()
   .min(1, t.errors.required)
+  .max(MAX_EMAIL, t.errors.tooLong(MAX_EMAIL))
   .email(t.errors.invalidEmail)
   .transform((e) => e.toLowerCase());
 
@@ -235,7 +269,8 @@ export const sellerSchema = z.object({
     .string()
     .optional()
     .transform((p) => (p ? p : undefined))
-    .refine((p) => p === undefined || (p.length >= 8 && p.length <= 72), t.errors.tooShort(8)),
+    .refine((p) => p === undefined || (p.length >= 8 && p.length <= 72), t.errors.tooShort(8))
+    .refine((p) => p === undefined || !isWeakPassword(p), WEAK_PASSWORD_MESSAGE),
   isActive: checkbox,
 });
 
@@ -250,8 +285,8 @@ export const sellerProfileSchema = z.object({
 /* -------------------------------------------------------------------------- */
 
 export const adminLoginSchema = z.object({
-  email: z.string().trim().min(1, t.errors.required).email(t.errors.invalidEmail),
-  password: z.string().min(1, t.errors.required),
+  email: z.string().trim().min(1, t.errors.required).max(MAX_EMAIL).email(t.errors.invalidEmail),
+  password: z.string().min(1, t.errors.required).max(MAX_PASSWORD_INPUT),
 });
 
 export const productSchema = z.object({
@@ -364,13 +399,15 @@ export const sitePageSchema = z.object({
 export const adminUserSchema = z.object({
   id: optionalText(40),
   fullName: trimmed(120).min(2, t.errors.tooShort(2)),
-  email: z.string().trim().min(1, t.errors.required).email(t.errors.invalidEmail),
+  email: z.string().trim().min(1, t.errors.required).max(MAX_EMAIL).email(t.errors.invalidEmail),
   role: z.enum(ADMIN_ROLES),
   password: z
     .string()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined))
-    .refine((v) => v === undefined || v.length >= 8, t.errors.tooShort(8)),
+    .refine((v) => v === undefined || v.length >= 8, t.errors.tooShort(8))
+    .refine((v) => v === undefined || v.length <= 72, t.errors.tooLong(72))
+    .refine((v) => v === undefined || !isWeakPassword(v), WEAK_PASSWORD_MESSAGE),
   isActive: checkbox,
 });
 

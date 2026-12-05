@@ -33,8 +33,13 @@ export function qepikToInput(qepik: number): string {
   return (qepik / 100).toFixed(qepik % 100 === 0 ? 0 : 2).replace(".", ",");
 }
 
-/** Şəkil ünvanı: yalnız https və ya saytın öz yolu */
+/**
+ * Şəkil ünvanı: yalnız öz saxlancımız və ya saytın öz qovluqları. Kənar saytların
+ * linki qəbul edilmir — `next.config.ts`-dəki şəkil ayarları ilə eyni siyahıdır.
+ */
 export function isSafeImageUrl(url: string): boolean {
-  if (url.startsWith("https://") || url.startsWith("http://localhost")) return true;
-  return url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\");
+  if (url.includes("..") || url.includes("\\")) return false;
+  const storage = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
+  if (storage && url.startsWith(`${storage}/storage/v1/object/public/`)) return true;
+  return url.startsWith("/uploads/") || url.startsWith("/brand/");
 }

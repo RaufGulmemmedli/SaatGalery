@@ -95,6 +95,22 @@ Nağd sifarişlər kredit sorğuları ilə eyni siyahılarda “Nağd” nişan�
 FIN kod soruşulmur. Bir müştəri 24 saatda ən çox 5 sorğu göndərə bilər, 2 dəqiqə
 içində təkrarlanan eyni sorğu ikinci dəfə yaradılmır.
 
+### Satıcının müraciət forması və status linki
+
+- Hər aktiv satıcının öz forması var: `/muraciet/{kod}` (konkret saat üçün
+  `?saat={slug}`). Giriş tələb olunmur; sorğu birbaşa həmin satıcıya düşür və
+  “Forma ilə” nişanı alır.
+- Hər sorğunun gizli status linki var: `/status/{token}`. Satıcı onu sorğunun
+  yanından kopyalayır və ya müştərinin WhatsApp-ına göndərir. Səhifədə telefon,
+  ünvan, vəsiqə və daxili qeydlər göstərilmir.
+- Hesabsız göndəriş IP və nömrə üzrə məhdudlaşdırılır (bir nömrə ilə 24 saatda 3).
+
+### Əlaqə mesajları
+
+Satıcı linki (mağaza və ya forma linki) ilə gələn ziyarətçi “Əlaqə” səhifəsində
+öz satıcısını görür, mesajı həmin satıcının `/seller/messages` bölməsinə düşür.
+Admin bütün mesajları görür; admin və satıcının “oxundu” nişanları ayrıdır.
+
 ### Statuslar
 
 `Yeni → Əlaqə saxlanıldı → Yoxlanılır → Təsdiqləndi → Rəsmiləşdirildi`, əlavə
@@ -148,6 +164,8 @@ Başlıq sətri: `brend;model;qiymet;kredit_qiymet;endirim;kredit_endirim;ehtiya
 Mütləq sütunlar: `brend, model, qiymet, kredit_qiymet`. `endirim` və
 `kredit_endirim` AZN məbləğidir. Bir neçə şəkil `|` ilə ayrılır. Fayl UTF-8, ən
 çox 300 sətir və 1 MB. İdxal yalnız yeni məhsul əlavə edir, mövcudu dəyişmir.
+`sekil_url` yalnız saytda artıq yüklənmiş şəklin linki ola bilər — kənar sayt
+linkləri qəbul edilmir.
 
 ---
 
@@ -165,6 +183,7 @@ Mütləq sütunlar: `brend, model, qiymet, kredit_qiymet`. `endirim` və
 | `NEXT_PUBLIC_CONTACT_PHONE`, `_EMAIL`, `_ADDRESS` | tövsiyə | Footer, əlaqə səhifəsi, “şifrəni unutmusunuz” mətni |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_INSTAGRAM_URL` | xeyr | Əlaqə linkləri |
 | `NEXT_PUBLIC_LOGO_URL`, `_OG_IMAGE_URL`, `_HERO_IMAGE_URL` | xeyr | Brend şəkilləri |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | tövsiyə | Robot yoxlaması (Cloudflare Turnstile). İkisi birlikdə təyin edilməlidir; boşdursa söndürülüdür |
 
 `AUTH_SECRET` yaratmaq:
 
@@ -183,7 +202,10 @@ Miqrasiyalar `prisma/migrations` qovluğundadır:
 
 - `20261204070441_init` — ilkin (köhnə mağaza) sxemi;
 - `20261204090000_credit_requests` — kredit sistemi;
-- `20261205000000_cash_orders` — nağd sifariş (alış növü).
+- `20261205000000_cash_orders` — nağd sifariş (alış növü);
+- `20261205120000_seller_form_links` — satıcı forması və status linki;
+- `20261205140000_contact_seller` — əlaqə mesajının satıcıya bağlanması;
+- `20261205160000_rate_limit` — cəhd sayğacları.
 
 Serverdə yalnız `npx prisma migrate deploy` istifadə edin (`db push` yox).
 
@@ -250,7 +272,20 @@ doldurun və mətni **hüquqşünasa yoxlatdırın** — sayt şəxsiyyət vəsi
 
 - Üç ayrı sessiya: admin (8 saat), satıcı (12 saat), müştəri (30 gün).
 - Şifrə dəyişəndə həmin hesabın köhnə sessiyaları etibarsız olur.
-- 5 səhv şifrədən sonra hesab 15 dəqiqə kilidlənir.
+- Bir IP-dən 5 səhv şifrə həmin hesaba girişi 15 dəqiqəlik bağlayır; bütün
+  IP-lərdən 25 səhv olarsa hesab kilidlənir.
+- Sorğu limitləri bazadadır (`RateLimit`): giriş, qeydiyyat, əlaqə forması (IP
+  üzrə saatda 5), satıcı forması (IP üzrə saatda 20 / gündə 60; satıcıya gündə
+  60, cəmi gündə 200 hesabsız sorğu).
+- Əlaqə və satıcı müraciət formalarında Cloudflare Turnstile robot yoxlaması
+  var (açarlar təyin ediləndə). Açar almaq: Cloudflare → Turnstile → Add widget,
+  domen kimi `saatgalery.vercel.app` və `localhost` yazın; iki açarı `.env`-ə və
+  Vercel-ə əlavə edib yenidən deploy edin.
+- Çox asan şifrələr (`12345678`, öz nömrəsi və s.) qəbul edilmir.
+- Təhlükəsizlik başlıqları (CSP, iframe qadağası və s.) `next.config.ts`-dədir.
+  Sayta kənar skript, şrift və ya iframe əlavə etsəniz, CSP-ni də yeniləyin.
+- Şəkillər yalnız öz Supabase saxlancından göstərilir (`NEXT_PUBLIC_SUPABASE_URL`
+  build zamanı təyin edilmiş olmalıdır).
 - Satıcı başqa satıcının, müştəri başqa müştərinin sorğusunu görə bilmir.
 - Şifrələr bcrypt ilə saxlanılır.
 

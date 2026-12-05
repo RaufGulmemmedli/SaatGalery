@@ -5,14 +5,16 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Checkbox, Input, Select } from "@/components/ui/Field";
 import { creditSchedule, PAYMENT_LABELS, REQUEST_STATUSES, STATUS_LABELS } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
+import { getSiteOrigin } from "@/lib/site-origin";
 import { cn } from "@/lib/utils";
 import { filterParams, type RequestFilters } from "@/server/credit/filters";
 import type { RequestList, SellerOption } from "@/server/credit/queries";
 import { requestsPath, type RequestArea } from "@/server/credit/scope";
 import { formatBakuDateTime, formatPhone } from "./format";
+import { TrackLink } from "./TrackLink";
 import { Chip, RequestStatusBadge } from "./ui";
 
-export function RequestListView({
+export async function RequestListView({
   area,
   data,
   filters,
@@ -28,6 +30,7 @@ export function RequestListView({
   const params = filterParams(filters);
   const admin = area === "admin";
   const now = Date.now();
+  const origin = await getSiteOrigin();
 
   const withParams = (path: string, patch: Record<string, string | null>) => {
     const sp = new URLSearchParams(params);
@@ -247,6 +250,7 @@ export function RequestListView({
                   <Chip className={plan ? undefined : "border-emerald-600/40 bg-emerald-50 text-emerald-800"}>
                     {PAYMENT_LABELS[r.paymentType]}
                   </Chip>
+                  {r.viaForm && <Chip className="text-gold-deep">Forma ilə</Chip>}
                   {r.hasActiveDelay && (
                     <Chip className="border-red-600/40 bg-red-50 text-red-700">
                       <AlertTriangle size={11} /> Aktiv gecikmə
@@ -275,6 +279,13 @@ export function RequestListView({
                       <Chip className="border-gold text-gold-deep">Təyin edilməyib</Chip>
                     ))}
                 </div>
+
+                <TrackLink
+                  url={`${origin}/status/${r.trackToken}`}
+                  phone={r.phone}
+                  requestNo={r.requestNo}
+                  className="mt-3 border-t border-line pt-3"
+                />
               </li>
             );
           })}

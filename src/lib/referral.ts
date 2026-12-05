@@ -1,15 +1,8 @@
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
-import { SELLER_CODE_PATTERN } from "./seller-code";
+import { REF_COOKIE, SELLER_CODE_PATTERN } from "./seller-code";
 
-/** Satıcı linki: /s/{code} → `sg_ref` cookie (30 gün). Dəyər: `{code}~{klik vaxtı, ms}`. */
-export const REF_COOKIE = "sg_ref";
-export const REF_TTL_SECONDS = 60 * 60 * 24 * 30;
-
-/** `~` link kodunda ola bilməz, ona görə ayırıcı kimi təhlükəsizdir */
-export function refCookieValue(code: string, clickedAt: number = Date.now()): string {
-  return `${code}~${clickedAt}`;
-}
+export { REF_COOKIE, REF_TTL_SECONDS, refCookieValue } from "./seller-code";
 
 export type Referral = {
   sellerId: string;

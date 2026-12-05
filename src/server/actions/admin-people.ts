@@ -6,7 +6,13 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuthError, requirePermission } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
-import { fieldErrors, sellerSchema, type FieldErrors } from "@/lib/validators";
+import {
+  fieldErrors,
+  isWeakPassword,
+  sellerSchema,
+  WEAK_PASSWORD_MESSAGE,
+  type FieldErrors,
+} from "@/lib/validators";
 import { OPEN_STATUSES } from "@/server/queries/admin-people";
 import { t } from "@/lib/i18n";
 
@@ -21,7 +27,7 @@ export type PeopleFormState = {
 const CHECK_FIELDS = "Qeyd olunan sahələri yoxlayın.";
 const SESSION_EXPIRED = "Sessiya bitib. Səhifəni yeniləyib yenidən daxil olun.";
 const CODE_LOCKED =
-  "Bu link artıq açılıb, kodu dəyişmək olmaz: paylaşılmış link və QR kodlar işləməlidir.";
+  "Bu link artıq istifadə olunub, kodu dəyişmək olmaz: paylaşılmış link və QR kodlar işləməlidir.";
 
 function fd(form: FormData, key: string): string | undefined {
   const v = form.get(key);
@@ -51,6 +57,7 @@ function passwordError(password: string): string | null {
   if (password.length < 8) return t.errors.tooShort(8);
   // bcrypt yalnız ilk 72 baytı nəzərə alır
   if (password.length > 72) return t.errors.tooLong(72);
+  if (isWeakPassword(password)) return WEAK_PASSWORD_MESSAGE;
   return null;
 }
 
@@ -138,11 +145,12 @@ export async function updateSeller(
 
     const current = await prisma.seller.findUnique({
       where: { id: d.id },
-      select: { code: true, _count: { select: { visits: true } } },
+      select: { code: true, _count: { select: { visits: true, requests: true, messages: true } } },
     });
     if (!current) return { ok: false, message: "Satıcı tapılmadı." };
     // İstifadə olunmuş kod dəyişmir: linklər qırılmır və kod başqasına keçə bilmir
-    if (d.code !== current.code && current._count.visits > 0) {
+    const { visits, requests, messages } = current._count;
+    if (d.code !== current.code && visits + requests + messages > 0) {
       return { ok: false, message: CHECK_FIELDS, errors: { code: CODE_LOCKED } };
     }
 

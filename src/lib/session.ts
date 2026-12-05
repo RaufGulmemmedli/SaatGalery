@@ -58,6 +58,7 @@ async function verify(token: string, aud: Audience): Promise<(JWTPayload & { sub
     const { payload } = await jwtVerify(token, getSecret(), {
       issuer: "saat-gallery",
       audience: aud,
+      algorithms: ["HS256"],
     });
     return payload.sub ? (payload as JWTPayload & { sub: string }) : null;
   } catch {

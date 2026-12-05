@@ -1,18 +1,32 @@
 import type { Metadata } from "next";
 import { Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactForm } from "@/components/content/ContactForm";
+import { buttonClass } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/Primitives";
 import { Container } from "@/components/ui/Section";
 import { siteConfig } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { formatPhone } from "@/components/requests/format";
+import { getVisitorSeller } from "@/server/seller-attribution";
+
+// Səhifə ziyarətçinin satıcısından asılıdır
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: t.contact.title,
   description: t.contact.subtitle,
 };
 
-export default function ContactPage() {
+/** WhatsApp ünvanı üçün 994XXXXXXXXX; tanınmayan formatda boş */
+function whatsappNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, "").replace(/^0/, "994");
+  return /^994\d{9}$/.test(digits) ? digits : "";
+}
+
+export default async function ContactPage() {
+  const seller = await getVisitorSeller();
+  const sellerWhatsapp = seller?.phone ? whatsappNumber(seller.phone) : "";
   const { contact } = siteConfig;
   const whatsapp = contact.whatsapp.replace(/\D/g, "");
 
@@ -62,6 +76,37 @@ export default function ContactPage() {
           )}
         >
           <div className="min-w-0">
+            {seller && (
+              <section className="mb-9 border border-gold bg-cream p-5" aria-label="Sizin satıcınız">
+                <p className="label-muted">Sizin satıcınız</p>
+                <p className="mt-1.5 break-words font-sans text-base text-ink">{seller.fullName}</p>
+                <p className="mt-1 font-sans text-sm leading-relaxed text-muted">
+                  Aşağıda yazdığınız mesaj birbaşa satıcınıza çatacaq.
+                </p>
+                {seller.phone && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <a
+                      href={`tel:${seller.phone.replace(/[^+\d]/g, "")}`}
+                      className={buttonClass("primary", "md", "tabular-nums")}
+                    >
+                      <Phone size={15} strokeWidth={1.5} aria-hidden="true" />
+                      {formatPhone(seller.phone)}
+                    </a>
+                    {sellerWhatsapp && (
+                      <a
+                        href={`https://wa.me/${sellerWhatsapp}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClass("outline", "md")}
+                      >
+                        <MessageCircle size={15} strokeWidth={1.5} aria-hidden="true" />
+                        WhatsApp
+                      </a>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
             <h2 className="mb-7 font-sans text-[0.75rem] uppercase tracking-[0.22em] text-gold-deep">
               {t.contact.formTitle}
             </h2>

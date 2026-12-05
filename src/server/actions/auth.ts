@@ -12,16 +12,16 @@ import {
 } from "@/lib/login-guard";
 import { adminLoginSchema } from "@/lib/validators";
 import { t } from "@/lib/i18n";
+import { internalPath } from "@/components/customer/next-path";
 
 /** `email` — səhv cəhddən sonra sahə boşalmasın deyə geri qaytarılır */
 export type LoginState = { error?: string; email?: string };
 
 /** Yalnız admin panelinin daxili ünvanlarına yönləndirməyə icazə verilir */
 function safeAdminPath(raw: FormDataEntryValue | null): string {
-  if (typeof raw !== "string") return "/admin";
-  if (!/^\/admin(?:[/?]|$)/.test(raw)) return "/admin";
-  if (raw.includes("\\") || raw.startsWith("/admin/login")) return "/admin";
-  return raw;
+  const path = internalPath(raw);
+  if (!path || !/^\/admin(?:[/?]|$)/.test(path) || path.startsWith("/admin/login")) return "/admin";
+  return path;
 }
 
 export async function adminLogin(
@@ -59,7 +59,7 @@ export async function adminLogin(
       prisma.adminUser.update({ where: { id: user.id }, data: patch }),
     );
     if (check !== "ok") return fail(invalid);
-    release();
+    await release();
     // Deaktivlik yalnız düzgün şifrədən sonra bildirilir
     if (!user.isActive) return fail(t.admin.inactiveAccount);
 

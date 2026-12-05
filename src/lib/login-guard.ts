@@ -1,11 +1,16 @@
-import { headers } from "next/headers";
 import { hashPassword, verifyPassword } from "./password";
+import { clientIp, takeAttempt, type Release } from "./rate-limit";
 
-/** 5 səhv cəhddən sonra hesab 15 dəqiqə kilidlənir. */
-const MAX_FAILS = 5;
+/**
+ * Bir IP-dən eyni hesaba 5 səhv cəhd 15 dəqiqəlik bağlanır. Bütün IP-lərdən
+ * cəmi 25 səhv olarsa hesabın özü kilidlənir. Beləcə kənar adam 5 səhv cəhdlə
+ * başqasının (məsələn, adminin) girişini bağlaya bilmir.
+ */
+const MAX_FAILS_PER_IP = 5;
+const MAX_FAILS_PER_ACCOUNT = 25;
 const LOCK_MS = 15 * 60 * 1000;
 
-type Account = { passwordHash: string; failedLogins: number; lockedUntil: Date | null };
+type Account = { id: string; passwordHash: string; failedLogins: number; lockedUntil: Date | null };
 type Counters = { failedLogins: number; lockedUntil: Date | null };
 type Patch = {
   failedLogins?: number | { increment: number };
@@ -40,21 +45,29 @@ export async function checkPassword(
     return "locked";
   }
 
+  const ip = (await clientIp()) ?? "unknown";
+  const release = await takeAttempt("fail", `${account.id}:${ip}`, MAX_FAILS_PER_IP, LOCK_MS);
+  if (!release) {
+    await burnPasswordCheck(password);
+    return "locked";
+  }
+
   const lock = () => ({ failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) });
 
   const row = await save({ failedLogins: { increment: 1 } });
   if (row.lockedUntil && row.lockedUntil > new Date()) return "locked";
-  if (row.failedLogins > MAX_FAILS) {
+  if (row.failedLogins > MAX_FAILS_PER_ACCOUNT) {
     await save(lock());
     return "locked";
   }
 
   if (await verifyPassword(password, account.passwordHash)) {
     await save({ failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() });
+    await release();
     return "ok";
   }
 
-  if (row.failedLogins >= MAX_FAILS) {
+  if (row.failedLogins >= MAX_FAILS_PER_ACCOUNT) {
     await save(lock());
     return "locked";
   }
@@ -72,57 +85,31 @@ export const LOCK_HINT = "5 səhv cəhddən sonra giriş 15 dəqiqəlik bağlan�
 
 /* --------------------------------------------------------- IP üzrə məhdudiyyət */
 
-/**
- * Yaddaşda saxlanılır: hər server instansiyasının öz sayğacı var və restartda
- * sıfırlanır — tam qoruma deyil, kütləvi cəhdləri yavaşladır. Mobil operatorlarda
- * bir IP arxasında çox istifadəçi olduğu üçün hədlər genişdir.
- */
+/** Mobil operatorlarda bir IP arxasında çox istifadəçi olduğu üçün hədlər genişdir. */
+const HOUR = 60 * 60 * 1000;
 const IP_LIMITS = {
   "login:admin": { max: 30, windowMs: 15 * 60 * 1000 },
   "login:seller": { max: 30, windowMs: 15 * 60 * 1000 },
   "login:customer": { max: 30, windowMs: 15 * 60 * 1000 },
-  register: { max: 20, windowMs: 60 * 60 * 1000 },
+  register: { max: 20, windowMs: HOUR },
+  /** satıcının hesabsız müraciət forması */
+  apply: { max: 20, windowMs: HOUR },
+  "apply:day": { max: 60, windowMs: 24 * HOUR },
+  contact: { max: 5, windowMs: HOUR },
+  /** satıcı linkinin açılış statistikası */
+  visit: { max: 30, windowMs: HOUR },
 } as const;
-
-const MAX_BUCKETS = 10_000;
-const buckets = new Map<string, { count: number; resetAt: number }>();
 
 export const TOO_MANY_MESSAGE = "Çox sayda cəhd edildi. Bir az sonra yenidən yoxlayın.";
 
-async function clientIp(): Promise<string | null> {
-  const h = await headers();
-  return h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",")[0].trim() || null;
-}
-
-function prune(now: number) {
-  for (const [key, bucket] of buckets) if (bucket.resetAt <= now) buckets.delete(key);
-  if (buckets.size >= MAX_BUCKETS) buckets.clear();
-}
-
 /**
- * Cəhdi əvvəlcədən sayır (paralel sorğular həddi keçə bilməsin). Həd dolubsa
- * `null`; əks halda qaytarılan funksiya uğurlu girişdə cəhdi geri qaytarır.
+ * Cəhdi əvvəlcədən sayır. Həd dolubsa `null`; əks halda qaytarılan funksiya
+ * uğurlu girişdə cəhdi geri qaytarır.
  */
-export async function takeIpAttempt(
-  scope: keyof typeof IP_LIMITS,
-): Promise<(() => void) | null> {
+export async function takeIpAttempt(scope: keyof typeof IP_LIMITS): Promise<Release | null> {
   const ip = await clientIp();
   // IP bilinmirsə hamını bir sayğaca yığmaq real istifadəçiləri bloklayardı
-  if (!ip) return () => {};
-
+  if (!ip) return async () => {};
   const { max, windowMs } = IP_LIMITS[scope];
-  const now = Date.now();
-  const key = `${scope}:${ip}`;
-  let bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    if (buckets.size >= MAX_BUCKETS) prune(now);
-    bucket = { count: 0, resetAt: now + windowMs };
-    buckets.set(key, bucket);
-  }
-  if (bucket.count >= max) return null;
-  bucket.count += 1;
-  const taken = bucket;
-  return () => {
-    taken.count -= 1;
-  };
+  return takeAttempt(scope, ip, max, windowMs);
 }

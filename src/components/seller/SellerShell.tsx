@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LogOut, Mail, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { sellerLogout } from "@/server/actions/seller";
 import { cn } from "@/lib/utils";
@@ -10,30 +10,42 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/seller", label: "İcmal", icon: LayoutDashboard },
   { href: "/seller/requests", label: "Sorğular", icon: ClipboardList },
+  { href: "/seller/messages", label: "Mesajlar", icon: Mail },
   { href: "/seller/profile", label: "Profil", icon: UserRound },
 ] as const;
 
 export function SellerShell({
   sellerName,
   newCount,
+  unreadCount,
   children,
 }: {
   sellerName: string;
   newCount: number;
+  unreadCount: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/seller" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
-  const badge = newCount > 0 && (
-    <span
-      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 font-sans text-[0.6875rem] leading-none tracking-normal text-ivory"
-      aria-label={`${newCount} yeni sorğu`}
-    >
-      {newCount > 99 ? "99+" : newCount}
-    </span>
-  );
+  const badgeFor = (href: string) => {
+    const [count, label] =
+      href === "/seller/requests"
+        ? [newCount, "yeni sorğu"]
+        : href === "/seller/messages"
+          ? [unreadCount, "oxunmamış mesaj"]
+          : [0, ""];
+    if (count <= 0) return null;
+    return (
+      <span
+        className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 font-sans text-[0.6875rem] leading-none tracking-normal text-ivory"
+        aria-label={`${count} ${label}`}
+      >
+        {count > 99 ? "99+" : count}
+      </span>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -64,7 +76,7 @@ export function SellerShell({
                     )}
                   >
                     {item.label}
-                    {item.href === "/seller/requests" && badge}
+                    {badgeFor(item.href)}
                   </Link>
                 </li>
               ))}
@@ -92,7 +104,7 @@ export function SellerShell({
         aria-label="Satıcı paneli"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream pb-[env(safe-area-inset-bottom)] sm:hidden print:hidden"
       >
-        <ul className="grid grid-cols-3">
+        <ul className="grid grid-cols-4">
           {NAV.map((item) => {
             const Icon = item.icon;
             return (
@@ -109,8 +121,8 @@ export function SellerShell({
                 >
                   <span className="relative">
                     <Icon size={20} strokeWidth={1.4} aria-hidden="true" />
-                    {item.href === "/seller/requests" && badge && (
-                      <span className="absolute -right-3 -top-1.5">{badge}</span>
+                    {badgeFor(item.href) && (
+                      <span className="absolute -right-3 -top-1.5">{badgeFor(item.href)}</span>
                     )}
                   </span>
                   {item.label}

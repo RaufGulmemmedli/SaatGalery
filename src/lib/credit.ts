@@ -57,6 +57,31 @@ export const STATUS_LABELS: Record<CreditRequestStatus, string> = {
   CANCELLED: "Ləğv edildi",
 };
 
+/** Uğurlu gedişatın addımları (rədd/ləğv bu sıraya daxil deyil) */
+export const STATUS_FLOW: readonly CreditRequestStatus[] = [
+  "NEW",
+  "CONTACTED",
+  "REVIEWING",
+  "APPROVED",
+  "COMPLETED",
+];
+
+/** Müştəriyə göstərilən izah */
+export function statusHint(status: CreditRequestStatus, paymentType: PaymentType): string {
+  if (status === "COMPLETED" && paymentType === "CASH") return "Sifariş rəsmiləşdirildi.";
+  return {
+    NEW: "Sorğunuz qəbul edildi. Sizinlə telefonla əlaqə saxlanılacaq.",
+    CONTACTED: "Sizinlə əlaqə saxlanılıb.",
+    REVIEWING: "Sorğunuz yoxlanılır.",
+    APPROVED: "Sorğunuz təsdiqləndi. Rəsmiləşdirmə üçün sizinlə əlaqə saxlanılacaq.",
+    COMPLETED: "Kredit rəsmiləşdirildi.",
+    REJECTED: "Sorğunuz rədd edildi.",
+    CANCELLED: "Sorğu ləğv edildi.",
+  }[status];
+}
+
+export const TRACK_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
+
 /** Bu statuslar üçün səbəb mütləqdir */
 export const STATUSES_NEEDING_REASON: readonly CreditRequestStatus[] = ["REJECTED", "CANCELLED"];
 

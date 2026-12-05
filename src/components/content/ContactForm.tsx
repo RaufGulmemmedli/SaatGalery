@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { sendContactMessage } from "@/server/actions/storefront";
 import { Button } from "@/components/ui/Button";
+import { Captcha, CAPTCHA_ENABLED, CAPTCHA_WAIT_MESSAGE } from "@/components/ui/Captcha";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import type { FieldErrors } from "@/lib/validators";
 import { t } from "@/lib/i18n";
@@ -14,6 +15,7 @@ export function ContactForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [captchaRound, setCaptchaRound] = useState(0);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,9 +31,16 @@ export function ContactForm() {
       return;
     }
 
+    if (CAPTCHA_ENABLED && !fd.get("cf-turnstile-response")) {
+      setStatus("error");
+      setMessage(CAPTCHA_WAIT_MESSAGE);
+      return;
+    }
+
     startTransition(async () => {
       try {
         const res = await sendContactMessage(fd);
+        setCaptchaRound((n) => n + 1);
         if (res.ok) {
           setStatus("ok");
           setMessage(t.contact.ok);
@@ -42,6 +51,7 @@ export function ContactForm() {
         setMessage(res.errors ? "Xanaları yoxlayın." : res.message);
         setErrors(res.errors ?? {});
       } catch {
+        setCaptchaRound((n) => n + 1);
         setStatus("error");
         setMessage(t.contact.error);
       }
@@ -112,6 +122,8 @@ export function ContactForm() {
           {t.footer.privacy}
         </Link>
       </p>
+
+      <Captcha resetSignal={captchaRound} />
 
       {status !== "idle" && message && (
         <p

@@ -243,6 +243,7 @@ model Seller {
   customers Customer[]
   requests  CreditRequest[]
   visits    SellerVisit[]
+  messages  ContactMessage[]
 }
 
 /// Satici linkinin gunluk acilis sayi
@@ -283,9 +284,12 @@ model Customer {
 model CreditRequest {
   id        String @id @default(cuid())
   requestNo String @unique
+  /// Müştərinin status linki: /status/{trackToken}. Dəyəri baza yaradır.
+  trackToken String @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)"))
 
-  customerId String
-  customer   Customer @relation(fields: [customerId], references: [id])
+  /// Satıcının müraciət forması ilə (hesabsız) gələn sorğuda boşdur
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
   sellerId   String?
   seller     Seller?  @relation(fields: [sellerId], references: [id], onDelete: SetNull)
 
@@ -398,8 +402,16 @@ model ContactMessage {
   email     String?
   subject   String?
   body      String
+  /// Admin panelindəki oxundu nişanı
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  /// Göndərən satıcı linki ilə gəlibsə, mesaj həmin satıcıya da görünür
+  sellerId     String?
+  seller       Seller?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  sellerReadAt DateTime?
+
+  @@index([sellerId, createdAt])
 }
 
 /// Redakte olunan huquqi/biznes metnleri
@@ -426,4 +438,13 @@ model AdminUser {
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+/// Cehd saygaclari (giris, qeydiyyat, aciq formalar) - lib/rate-limit.ts
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }

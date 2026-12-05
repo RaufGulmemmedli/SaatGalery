@@ -7,6 +7,9 @@ import { getProductsBySlugs } from "@/lib/queries";
 import { applyDiscount } from "@/lib/credit";
 import { t } from "@/lib/i18n";
 import type { FreshCartLine } from "@/store/cart";
+import { getVisitorSeller } from "@/server/seller-attribution";
+import { takeIpAttempt, TOO_MANY_MESSAGE } from "@/lib/login-guard";
+import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_FIELD, verifyCaptcha } from "@/lib/captcha";
 
 export type ActionFailure = { ok: false; message: string; errors?: FieldErrors };
 export type ActionResult<T = undefined> = { ok: true; data: T } | ActionFailure;
@@ -27,9 +30,12 @@ function cleanSlugs(slugs: unknown, max: number): string[] {
 /*                                   əlaqə                                    */
 /* -------------------------------------------------------------------------- */
 
-/** Sui-istifadəyə qarşı saatlıq limitlər (eyni əlaqə / bütün sayt). */
+/**
+ * Sui-istifadəyə qarşı saatlıq limitlər: IP üzrə (login-guard), eyni əlaqə və
+ * bütün sayt. Ümumi hədd yalnız bazanın dolmasına qarşı ehtiyatdır.
+ */
 const MAX_MESSAGES_PER_CONTACT = 3;
-const MAX_MESSAGES_PER_HOUR = 100;
+const MAX_MESSAGES_PER_HOUR = 300;
 
 /** Açıq forma — giriş tələb olunmur. */
 export async function sendContactMessage(formData: FormData): Promise<ActionResult> {
@@ -52,6 +58,9 @@ export async function sendContactMessage(formData: FormData): Promise<ActionResu
   }
 
   try {
+    if (!(await takeIpAttempt("contact"))) return fail(TOO_MANY_MESSAGE);
+    if (!(await verifyCaptcha(formData.get(CAPTCHA_FIELD)))) return fail(CAPTCHA_FAILED_MESSAGE);
+
     const since = new Date(Date.now() - 60 * 60 * 1000);
     const [sameContact, total] = await Promise.all([
       prisma.contactMessage.count({
@@ -66,8 +75,11 @@ export async function sendContactMessage(formData: FormData): Promise<ActionResu
       return fail("Çox sayda müraciət göndərilib. Bir saatdan sonra yenidən yoxlayın.");
     }
 
-    await prisma.contactMessage.create({ data: parsed.data });
+    // Satıcı linki ilə gələnin mesajı həmin satıcıya da düşür
+    const seller = await getVisitorSeller();
+    await prisma.contactMessage.create({ data: { ...parsed.data, sellerId: seller?.id ?? null } });
     revalidatePath("/admin/messages");
+    revalidatePath("/seller", "layout");
     return { ok: true, data: undefined };
   } catch (error) {
     console.error("[contact]", error);

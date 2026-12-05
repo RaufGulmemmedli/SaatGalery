@@ -260,7 +260,7 @@ export async function getSellerDetail(id: string) {
       lockedUntil: true,
       lastLoginAt: true,
       createdAt: true,
-      _count: { select: { customers: true } },
+      _count: { select: { customers: true, requests: true, messages: true } },
     },
   });
   if (!seller) return null;
@@ -295,7 +295,15 @@ export async function getSellerDetail(id: string) {
   for (const row of byStatus30) addStatus(last30, row.status, row._count._all);
 
   const { _count, ...rest } = seller;
-  return { seller: { ...rest, customerCount: _count.customers }, total, last30, recent };
+  // Link kodu bir dəfə istifadə olunubsa dəyişdirilmir (updateSeller eyni qaydanı yoxlayır)
+  const codeLocked = total.visits + _count.requests + _count.messages > 0;
+  return {
+    seller: { ...rest, customerCount: _count.customers },
+    codeLocked,
+    total,
+    last30,
+    recent,
+  };
 }
 
 /** Köçürmə siyahısı üçün aktiv satıcılar */
@@ -376,6 +384,7 @@ export async function listMessages(unreadOnly: boolean, page = 1, perPage = 20) 
   const [items, total, unread] = await Promise.all([
     prisma.contactMessage.findMany({
       where,
+      include: { seller: { select: { fullName: true } } },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * perPage,
       take: perPage,

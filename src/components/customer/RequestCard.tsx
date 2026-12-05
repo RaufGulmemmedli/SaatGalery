@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/Primitives";
 import {
   creditSchedule,
   PAYMENT_LABELS,
+  STATUS_FLOW,
   STATUS_LABELS,
+  statusHint,
   STATUSES_NEEDING_REASON,
 } from "@/lib/credit";
 import { formatAzn } from "@/lib/money";
@@ -35,19 +37,6 @@ export type AccountRequest = {
   }[];
 };
 
-/** Uğurlu gedişatın addımları (rədd/ləğv bu sıraya daxil deyil) */
-const FLOW: CreditRequestStatus[] = ["NEW", "CONTACTED", "REVIEWING", "APPROVED", "COMPLETED"];
-
-const STATUS_HINTS: Record<CreditRequestStatus, string> = {
-  NEW: "Sorğunuz qəbul edildi. Sizinlə telefonla əlaqə saxlanılacaq.",
-  CONTACTED: "Sizinlə əlaqə saxlanılıb.",
-  REVIEWING: "Sorğunuz yoxlanılır.",
-  APPROVED: "Sorğunuz təsdiqləndi. Rəsmiləşdirmə üçün sizinlə əlaqə saxlanılacaq.",
-  COMPLETED: "Kredit rəsmiləşdirildi.",
-  REJECTED: "Sorğunuz rədd edildi.",
-  CANCELLED: "Sorğu ləğv edildi.",
-};
-
 // Server UTC-də işləyə bilər — tarix Bakı vaxtı ilə göstərilir.
 const dateFormat = new Intl.DateTimeFormat("az-AZ", {
   timeZone: "Asia/Baku",
@@ -60,11 +49,10 @@ const dateFormat = new Intl.DateTimeFormat("az-AZ", {
 
 export function RequestCard({ request }: { request: AccountRequest }) {
   const closed = STATUSES_NEEDING_REASON.includes(request.status);
-  const step = FLOW.indexOf(request.status);
+  const step = STATUS_FLOW.indexOf(request.status);
   const plan = creditSchedule(request);
   const cash = request.paymentType === "CASH";
-  const hint =
-    cash && request.status === "COMPLETED" ? "Sifariş rəsmiləşdirildi." : STATUS_HINTS[request.status];
+  const hint = statusHint(request.status, request.paymentType);
 
   const tone = closed
     ? "danger"
@@ -91,9 +79,9 @@ export function RequestCard({ request }: { request: AccountRequest }) {
           <div
             className="mb-3 flex gap-1"
             role="img"
-            aria-label={`Mərhələ ${step + 1} / ${FLOW.length}`}
+            aria-label={`Mərhələ ${step + 1} / ${STATUS_FLOW.length}`}
           >
-            {FLOW.map((s, i) => (
+            {STATUS_FLOW.map((s, i) => (
               <span key={s} className={cn("h-1 flex-1", i <= step ? "bg-gold" : "bg-stone")} />
             ))}
           </div>

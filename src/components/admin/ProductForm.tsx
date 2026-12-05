@@ -811,7 +811,7 @@ function ImageManager({
     const url = urlDraft.trim();
     if (!url) return;
     if (!isSafeImageUrl(url)) {
-      setProblems(["Şəkil linki https:// ilə başlamalıdır."]);
+      setProblems(["Kənar saytın şəkil linki qəbul edilmir — şəkli yükləyin."]);
       return;
     }
     setProblems([]);
@@ -941,7 +941,7 @@ function ImageManager({
               e.preventDefault();
               addUrl();
             }}
-            placeholder="https://…"
+            placeholder="Saytda yüklənmiş şəklin linki"
             className="py-2"
           />
         </Field>

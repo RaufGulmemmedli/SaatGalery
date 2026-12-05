@@ -110,6 +110,13 @@ export default async function AdminMessagesPage({
                 </div>
               )}
 
+              {m.seller && (
+                <p className="mt-2 font-sans text-xs text-muted">
+                  Satıcı: <span className="text-ink">{m.seller.fullName}</span>
+                  {m.sellerReadAt ? " · satıcı oxuyub" : " · satıcı hələ oxumayıb"}
+                </p>
+              )}
+
               {m.subject && <p className="mt-3 break-words font-sans text-sm">{m.subject}</p>}
               <p className="mt-2 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-charcoal">
                 {m.body}

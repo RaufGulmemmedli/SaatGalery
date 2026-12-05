@@ -12,6 +12,7 @@ import { Panel } from "@/components/seller/Panel";
 import { ShareActions } from "@/components/seller/ShareActions";
 import { ProductLinkBuilder } from "@/components/seller/ProductLinkBuilder";
 import { formatBakuDateTime, formatPhone } from "@/components/requests/format";
+import { TrackLink } from "@/components/requests/TrackLink";
 import { getSiteOrigin } from "@/lib/site-origin";
 import {
   getSellerAccount,
@@ -61,6 +62,7 @@ export default async function SellerDashboardPage() {
 
 
   const link = `${origin}/s/${account.code}`;
+  const formLink = `${origin}/muraciet/${account.code}`;
   const qr = await QRCode.toDataURL(link, {
     width: 960,
     margin: 3,
@@ -73,12 +75,29 @@ export default async function SellerDashboardPage() {
     <div className="flex flex-col gap-5">
       <h1 className="text-3xl">İcmal</h1>
 
-      <Panel title="Şəxsi linkiniz">
+      <Panel title="Kredit müraciət forması linkiniz">
+        <p className="mb-3 font-sans text-sm leading-relaxed text-muted">
+          Özünüz tapdığınız müştəriyə bu linki göndərin. O, qeydiyyatsız formanı doldurur və sorğu
+          birbaşa sizə düşür.
+        </p>
+        <ShareActions url={formLink} text="Kredit müraciət forması:" label="Müraciət forması linki" />
+
+        <details className="mt-4 border border-line">
+          <summary className="cursor-pointer select-none px-4 py-3 font-sans text-sm text-ink">
+            Saatı əvvəlcədən seçilmiş link
+          </summary>
+          <div className="border-t border-line p-4">
+            <ProductLinkBuilder mode="form" baseLink={formLink} products={products} />
+          </div>
+        </details>
+      </Panel>
+
+      <Panel title="Mağaza linkiniz">
         <p className="mb-3 font-sans text-sm leading-relaxed text-muted">
           Bu linki sosial şəbəkələrdə paylaşın. Linkinizlə gələn müştərinin sorğusu sizə düşür
           (müştəri sonradan başqa satıcının linki ilə daxil olarsa, sorğu həmin satıcıya gedir).
         </p>
-        <ShareActions url={link} text="Saatı kreditlə seçin:" label="Şəxsi linkiniz" />
+        <ShareActions url={link} text="Saatı kreditlə seçin:" label="Mağaza linki" />
 
         <details className="mt-4 border border-line">
           <summary className="cursor-pointer select-none px-4 py-3 font-sans text-sm text-ink">
@@ -167,7 +186,7 @@ export default async function SellerDashboardPage() {
               const name = `${r.firstName} ${r.lastName}`;
               const plan = creditSchedule(r);
               return (
-                <li key={r.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                <li key={r.id} className="flex flex-wrap gap-3 py-3 first:pt-0 last:pb-0">
                   <Link href={`/seller/requests/${r.id}`} className="min-w-0 flex-1">
                     <span className="block break-words font-sans text-sm text-ink">{name}</span>
                     <span className="block font-sans text-xs text-muted">
@@ -202,6 +221,12 @@ export default async function SellerDashboardPage() {
                     )}
                   </Link>
                   <CallButton phone={r.phone} name={name} />
+                  <TrackLink
+                    url={`${origin}/status/${r.trackToken}`}
+                    phone={r.phone}
+                    requestNo={r.requestNo}
+                    className="w-full"
+                  />
                 </li>
               );
             })}
