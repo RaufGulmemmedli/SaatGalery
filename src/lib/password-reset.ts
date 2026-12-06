@@ -57,12 +57,15 @@ export async function sendResetEmail(to: string, link: string): Promise<void> {
     "Bu sorğunu siz göndərməmisinizsə, məktubu silin — şifrəniz dəyişməyəcək.",
   ].join("\n");
 
-  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">
-<p>Salam,</p>
-<p>${siteConfig.name} panelində şifrənizi bərpa etmək üçün sorğu göndərilib. Yeni şifrə təyin etmək üçün aşağıdakı düyməyə basın (${minutes} dəqiqə etibarlıdır, yalnız bir dəfə işləyir).</p>
-<p><a href="${link}" style="display:inline-block;background:#1c1a17;color:#fff;padding:12px 22px;text-decoration:none">Şifrəni bərpa et</a></p>
-<p style="font-size:13px;color:#666">Düymə işləmirsə, bu ünvanı brauzerə yapışdırın:<br>${link}</p>
-<p style="font-size:13px;color:#666">Bu sorğunu siz göndərməmisinizsə, məktubu silin — şifrəniz dəyişməyəcək.</p>
+  // Loqo saytdan yüklənir (məktubda şəkil yalnız tam ünvanla görünür). Link yalnız düymədədir;
+  // düz mətn variantında (HTML göstərməyən poçt proqramları üçün) isə ünvan yazılır.
+  const logo = `${new URL(link).origin}/brand/saat-gallery.png`;
+  const html = `<div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">
+<p style="margin:0 0 28px;text-align:center"><img src="${logo}" alt="${siteConfig.name}" width="180" style="display:inline-block;width:180px;max-width:100%;height:auto;border:0"></p>
+<p style="margin:0 0 14px">Salam,</p>
+<p style="margin:0 0 24px">${siteConfig.name} panelində şifrənizi bərpa etmək üçün sorğu göndərilib. Yeni şifrə təyin etmək üçün aşağıdakı düyməyə basın (${minutes} dəqiqə etibarlıdır, yalnız bir dəfə işləyir).</p>
+<p style="margin:0 0 28px"><a href="${link}" style="display:inline-block;background:#1c1a17;color:#ffffff;padding:13px 26px;text-decoration:none">Şifrəni bərpa et</a></p>
+<p style="margin:0;font-size:13px;color:#666">Bu sorğunu siz göndərməmisinizsə, məktubu silin — şifrəniz dəyişməyəcək.</p>
 </div>`;
 
   await sendMail({ to, subject: `${siteConfig.name} — şifrənin bərpası`, text, html });
