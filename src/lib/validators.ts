@@ -174,6 +174,14 @@ export const passwordChangeSchema = z
     message: "Şifrələr eyni deyil.",
   });
 
+/** Emaillə bərpada cari şifrə yoxdur: link özü sübutdur */
+export const passwordResetSchema = z
+  .object({ newPassword, confirmPassword: z.string() })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Şifrələr eyni deyil.",
+  });
+
 export const creditContactSchema = z.object({
   name: trimmed(120).min(2, t.errors.tooShort(2)),
   phone: phoneNumberSchema,

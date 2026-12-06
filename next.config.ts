@@ -70,6 +70,15 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/api/documents/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      // Şifrə bərpa linki: başqa sayta ötürülməsin, axtarışa düşməsin
+      {
+        source: "/reset-password/:token",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       // Gizli status linki başqa sayta ötürülməsin və axtarışa düşməsin
       {
         source: "/status/:token",

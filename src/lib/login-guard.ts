@@ -96,6 +96,9 @@ const IP_LIMITS = {
   apply: { max: 20, windowMs: HOUR },
   "apply:day": { max: 60, windowMs: 24 * HOUR },
   contact: { max: 5, windowMs: HOUR },
+  /** "şifrəni unutdum" sorğusu və yeni şifrənin göndərilməsi */
+  reset: { max: 5, windowMs: HOUR },
+  "reset:use": { max: 20, windowMs: HOUR },
   /** satıcı linkinin açılış statistikası */
   visit: { max: 30, windowMs: HOUR },
 } as const;

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { Notice } from "@/components/admin/AdminUI";
 import { Logo } from "@/components/brand/Logo";
+import { resetAvailable } from "@/lib/password-reset";
 import { t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -37,6 +39,17 @@ export default async function AdminLoginPage({
           )}
 
           <AdminLoginForm nextPath={typeof next === "string" ? next : undefined} />
+
+          {resetAvailable() && (
+            <p className="mt-5 font-sans text-xs">
+              <Link
+                href="/forgot-password?role=admin"
+                className="text-gold-deep underline underline-offset-2"
+              >
+                Şifrəni unutmusunuz?
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </div>

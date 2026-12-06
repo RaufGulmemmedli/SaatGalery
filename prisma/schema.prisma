@@ -448,3 +448,21 @@ model RateLimit {
 
   @@index([resetAt])
 }
+
+enum ResetAccount {
+  ADMIN
+  SELLER
+}
+
+/// Emaille sifre berpasi linki. Tokenin ozu saxlanmir, yalniz HMAC-i (lib/password-reset.ts)
+model PasswordReset {
+  id        String       @id @default(cuid())
+  tokenHash String       @unique
+  account   ResetAccount
+  accountId String
+  expiresAt DateTime
+  createdAt DateTime     @default(now())
+
+  @@index([account, accountId])
+  @@index([expiresAt])
+}

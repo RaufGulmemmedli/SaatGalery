@@ -185,6 +185,8 @@ linkləri qəbul edilmir.
 | `NEXT_PUBLIC_LOGO_URL`, `_OG_IMAGE_URL`, `_HERO_IMAGE_URL` | xeyr | Brend şəkilləri |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | tövsiyə | Robot yoxlaması (Cloudflare Turnstile). İkisi birlikdə təyin edilməlidir; boşdursa söndürülüdür |
 
+| `SMTP_USER`, `SMTP_PASSWORD` | tövsiyə | Şifrə bərpası məktubları (Gmail tətbiq şifrəsi). Boşdursa "Şifrəni unutmusunuz?" keçidi görünmür. Lazım olsa `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` |
+
 `AUTH_SECRET` yaratmaq:
 
 ```bash
@@ -281,6 +283,13 @@ doldurun və mətni **hüquqşünasa yoxlatdırın** — sayt şəxsiyyət vəsi
   var (açarlar təyin ediləndə). Açar almaq: Cloudflare → Turnstile → Add widget,
   domen kimi `saatgalery.vercel.app` və `localhost` yazın; iki açarı `.env`-ə və
   Vercel-ə əlavə edib yenidən deploy edin.
+- Admin və satıcı şifrəni e-poçtla bərpa edir (`/forgot-password`): 30 dəqiqəlik, bir
+  dəfə işləyən link. Bazada tokenin özü yox, HMAC-i saxlanır (`PasswordReset`).
+  Cavab hesab olub-olmamasından asılı olmayaraq eynidir, məktub cavabdan sonra
+  göndərilir. Limitlər: IP üzrə saatda 5, eyni e-poçta saatda 3, cəmi gündə 100
+  (Gmail limiti üçün). Link yalnız `NEXT_PUBLIC_SITE_URL` (https) və ya Vercel-in
+  istehsal ünvanı ilə qurulur, sorğunun `Host` başlığı ilə yox. Müştərilərin
+  e-poçtu olmadığı üçün onlar üçün bərpa yoxdur (admin yeniləyir).
 - Çox asan şifrələr (`12345678`, öz nömrəsi və s.) qəbul edilmir.
 - Təhlükəsizlik başlıqları (CSP, iframe qadağası və s.) `next.config.ts`-dədir.
   Sayta kənar skript, şrift və ya iframe əlavə etsəniz, CSP-ni də yeniləyin.
@@ -293,7 +302,7 @@ doldurun və mətni **hüquqşünasa yoxlatdırın** — sayt şəxsiyyət vəsi
 
 ## 10. Hələ olmayanlar
 
-- SMS ilə telefon təsdiqi və şifrə bərpası (şifrəni admin yeniləyir).
+- SMS ilə telefon təsdiqi və müştəri şifrəsinin özbaşına bərpası (şifrəni admin yeniləyir).
 - Yeni sorğu və vaxtı çatan zəng barədə bildiriş (panelə daxil olmaq lazımdır).
 - Vəsiqə şəkillərinin və şəxsi məlumatın saxlama müddəti üzrə avtomatik silinməsi.
 - Müştərinin göndərdiyi sorğunu özü dəyişməsi və ya ləğv etməsi.

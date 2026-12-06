@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SellerLoginForm } from "@/components/seller/SellerLoginForm";
+import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { resetAvailable } from "@/lib/password-reset";
 
 export const metadata: Metadata = { title: "Satıcı girişi" };
 
@@ -36,7 +38,16 @@ export default async function SellerLoginPage({
           <SellerLoginForm nextPath={typeof next === "string" ? next : undefined} />
 
           <p className="mt-5 font-sans text-xs leading-relaxed text-muted">
-            Şifrəni unutmusunuzsa, administratorla əlaqə saxlayın.
+            {resetAvailable() ? (
+              <Link
+                href="/forgot-password?role=seller"
+                className="text-gold-deep underline underline-offset-2"
+              >
+                Şifrəni unutmusunuz?
+              </Link>
+            ) : (
+              "Şifrəni unutmusunuzsa, administratorla əlaqə saxlayın."
+            )}
           </p>
         </div>
       </div>
